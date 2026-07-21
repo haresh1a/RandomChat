@@ -1,6 +1,6 @@
 import Express from "express";
 import http from "http";
-import dotenv from "dotenv"
+import dotenv from "dotenv";
 import { Server } from "socket.io";
 import messageFormat from "./utils/messages.js";
 import * as userMethods from "./utils/users.js";
@@ -11,65 +11,131 @@ const app = Express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-// set static folders
+// Static files directory
 app.use(Express.static("public"));
-const chatBotName = "ChatCord";
 
-// socket actions when user connected
-io.on("connection", socket => {
-    console.log("New WS is Connected!");
+function broadcastOnlineCount() {
+    io.emit("online-count", userMethods.getOnlineCount());
+}
 
-    // when user joined
-    socket.on("user-join", ({ username, room }) => {
-        // create user object
-        const user = userMethods.joinUser(socket.id, username, room);
+function attemptMatch() {
+    let match;
+    while ((match = userMethods.matchUsers())) {
+        const { room, user1, user2 } = match;
+        const socket1 = io.sockets.sockets.get(user1.id);
+        const socket2 = io.sockets.sockets.get(user2.id);
 
-        // to specify a target room
-        socket.join(user.room);
+        if (socket1 && socket2) {
+            socket1.join(room);
+            socket2.join(room);
 
-        // when current user connects
-        socket.emit("message", messageFormat(chatBotName, "Welcome to chat!"));
+            socket1.emit("matched", { partnerName: "Stranger", partnerGender: user2.gender });
+            socket2.emit("matched", { partnerName: "Stranger", partnerGender: user1.gender });
+        }
+    }
+}
 
-        // when another user connects
-        socket.broadcast
-            .to(user.room)
-            .emit("message", messageFormat(chatBotName, `${username} has Joined the chat!`));
+io.on("connection", (socket) => {
+    userMethods.addUserConnection(socket.id, "Stranger", "Unspecified");
+    broadcastOnlineCount();
 
-        // send room name & room users
-        io.to(user.room).emit("room-users", { room: user.room, users: userMethods.roomUsers(user.room) });
-    });
+    // User starts searching for a partner
+    socket.on("find-partner", ({ username, gender }) => {
+        const name = username && username.trim() !== "" ? username.trim() : "Stranger";
+        const userGender = gender || "Unspecified";
 
-
-    // when chat message received
-    socket.on("chat-message", (msg) => {
-
-        // get current user info
-        const user = userMethods.getCurrentUser(socket.id);
-
-        io.to(user.room).emit("message", messageFormat(user.username, msg));
-
-    });
-
-    // when a user disconnects
-    socket.on("disconnect", () => {
-
-        // get current left user info
-        const user = userMethods.leaveUser(socket.id);
-
-        if (user) {
-            io.to(user.room).emit("message", messageFormat(chatBotName, `${user.username} has Left the chat!`));
+        userMethods.addUserConnection(socket.id, name, userGender);
+        
+        // End previous session if any
+        const session = userMethods.endSession(socket.id);
+        if (session && session.room) {
+            socket.to(session.room).emit("partner-left");
+            socket.leave(session.room);
         }
 
-        // send room name & room users
-        io.to(user.room).emit("room-users", { room: user.room, users: userMethods.roomUsers(user.room) });
+        userMethods.addToQueue(socket.id, name, userGender);
+        socket.emit("waiting");
+        attemptMatch();
     });
 
+    // Chat message from user
+    socket.on("chat-message", (msg) => {
+        const pair = userMethods.getPair(socket.id);
+        if (pair) {
+            const formatted = messageFormat("You", msg);
+            if (pair.partnerId) {
+                io.to(pair.partnerId).emit("chat-message", {
+                    sender: "Stranger",
+                    text: msg,
+                    time: formatted.time
+                });
+            }
+            // Echo to sender as You
+            socket.emit("chat-message", {
+                sender: "You",
+                text: msg,
+                time: formatted.time
+            });
+        }
+    });
+
+    // Guaranteed typing indicator delivery to partner
+    socket.on("typing", () => {
+        const pair = userMethods.getPair(socket.id);
+        if (pair) {
+            if (pair.partnerId) {
+                io.to(pair.partnerId).emit("partner-typing");
+            }
+            if (pair.room) {
+                socket.to(pair.room).emit("partner-typing");
+            }
+        }
+    });
+
+    socket.on("stop-typing", () => {
+        const pair = userMethods.getPair(socket.id);
+        if (pair) {
+            if (pair.partnerId) {
+                io.to(pair.partnerId).emit("partner-stop-typing");
+            }
+            if (pair.room) {
+                socket.to(pair.room).emit("partner-stop-typing");
+            }
+        }
+    });
+
+    // User wants to disconnect/skip to next
+    socket.on("next-partner", ({ gender } = {}) => {
+        const session = userMethods.endSession(socket.id);
+        if (session) {
+            if (session.partnerId) {
+                io.to(session.partnerId).emit("partner-left");
+            }
+            if (session.room) {
+                socket.leave(session.room);
+            }
+        }
+        
+        const userGender = gender || "Unspecified";
+        userMethods.addToQueue(socket.id, "Stranger", userGender);
+        socket.emit("waiting");
+        attemptMatch();
+    });
+
+    // Disconnect event
+    socket.on("disconnect", () => {
+        const session = userMethods.endSession(socket.id);
+        if (session) {
+            if (session.partnerId) {
+                io.to(session.partnerId).emit("partner-left");
+            }
+        }
+        userMethods.removeUserConnection(socket.id);
+        broadcastOnlineCount();
+    });
 });
 
-try {
-    const port = parseInt(process.env.SERVER_PORT);
-    server.listen(port, console.log(`server running on port ${port}!`));
-
-} catch (error) {
-    console.log(error);
-}
+const port = parseInt(process.env.PORT || process.env.SERVER_PORT || "3000", 10);
+server.listen(port, () => {
+    console.log(`Server running on port ${port}!`);
+});

@@ -1,53 +1,202 @@
 <!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta http-equiv="X-UA-Compatible" content="ie=edge" />
-		<link rel="shortcut icon" href="https://cdn-icons-png.flaticon.com/512/3845/3845696.png" type="image/x-icon" />
-		<link
-			rel="stylesheet"
-			href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/all.min.css"
-			integrity="sha256-mmgLkCYLUQbXn0B1SRqzHar6dCnv9oZFPEC1g1cwlkk="
-			crossorigin="anonymous"
-		/>
-		<link rel="stylesheet" href="css/style.css" />
-		<title>ChatCode App</title>
-	</head>
-	<body>
-		<div class="join-container">
-			<header class="join-header">
-				<h1><i class="fas fa-smile"></i> ChatCode</h1>
-			</header>
-			<main class="join-main">
-				<form id = "auth-form" action="chat.html">
-					<div class="form-control">
-						<label for="username">Username</label>
-						<input
-							type="text"
-							name="username"
-							id="username"
-							placeholder="Enter username..."
-							required
-						/>
-					</div>
-					<div class="form-control">
-						<label for="room">Room</label>
-						<select name="room" id="room">
-							<option value="JavaScript">JavaScript</option>
-							<option value="Python">Python</option>
-							<option value="PHP">PHP</option>
-							<option value="C#">C#</option>
-							<option value="Ruby">Ruby</option>
-							<option value="Java">Java</option>
-						</select>
-					</div>
-					<button class="btn">Join Chat</button>
-				</form>
-			</main>
-		</div>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RandomConnect - Global Random 1-on-1 Chat (18+)</title>
+    <link rel="shortcut icon" href="https://cdn-icons-png.flaticon.com/512/3845/3845696.png" type="image/x-icon" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="landing-body">
+    <!-- Background glow effects -->
+    <div class="bg-blur bg-blur-1"></div>
+    <div class="bg-blur bg-blur-2"></div>
 
-		<!-- <script src="/socket.io/socket.io.js"></script>
-  		<script src="js/main.js"></script> -->
-	</body>
+    <div class="landing-container">
+        <header class="landing-header">
+            <div class="logo">
+                <i class="fa-solid fa-comments logo-icon"></i>
+                <span>Random<span class="highlight">Connect</span></span>
+            </div>
+            <div class="online-badge">
+                <span class="pulse-dot"></span>
+                <span id="online-counter-landing">Connecting...</span>
+            </div>
+        </header>
+
+        <main class="landing-main">
+            <div class="hero-content">
+                <span class="hero-tag"><i class="fa-solid fa-earth-americas"></i> Meet Strangers Worldwide</span>
+                <h1>Instant 1-on-1 Random Chat with People Anywhere</h1>
+                <p>No registration, no room selection. Select your gender, verify 18+, get paired instantly with a stranger, and make new friends globally.</p>
+
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <i class="fa-solid fa-bolt feature-icon"></i>
+                        <h3>Instant Matching</h3>
+                        <p>Automatically pairs you with waiting users in seconds.</p>
+                    </div>
+                    <div class="feature-card">
+                        <i class="fa-solid fa-user-shield feature-icon"></i>
+                        <h3>100% Anonymous</h3>
+                        <p>No account required. Chat safely with complete privacy.</p>
+                    </div>
+                    <div class="feature-card">
+                        <i class="fa-solid fa-forward feature-icon"></i>
+                        <h3>Skip Anytime</h3>
+                        <p>Press Esc or click Next to jump to another user instantly.</p>
+                    </div>
+                </div>
+
+                <button id="start-chat-flow-btn" class="btn btn-primary btn-large">
+                    <i class="fa-solid fa-play"></i> Start Random Chat
+                </button>
+            </div>
+        </main>
+
+        <footer class="landing-footer">
+            <p>&copy; 2026 RandomConnect. By entering, you agree to our Terms of Service & 18+ Community Guidelines.</p>
+        </footer>
+    </div>
+
+    <!-- STEP 1: Select Gender Modal -->
+    <div id="gender-modal" class="modal-overlay">
+        <div class="modal-card text-center">
+            <div class="modal-header">
+                <div class="modal-icon-wrapper primary">
+                    <i class="fa-solid fa-venus-mars"></i>
+                </div>
+                <h2>Step 1: Select Your Gender</h2>
+                <p class="modal-subtitle">Please select your gender before proceeding to the 18+ verification contract.</p>
+            </div>
+            
+            <div class="gender-selection-grid">
+                <button type="button" class="gender-card-btn" data-gender="Male">
+                    <div class="gender-icon male"><i class="fa-solid fa-mars"></i></div>
+                    <span class="gender-label">Male</span>
+                </button>
+                <button type="button" class="gender-card-btn" data-gender="Female">
+                    <div class="gender-icon female"><i class="fa-solid fa-venus"></i></div>
+                    <span class="gender-label">Female</span>
+                </button>
+            </div>
+
+            <div class="modal-footer justify-center margin-top-20">
+                <button id="cancel-gender-btn" class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 2: Mandatory 18+ Age Contract Modal -->
+    <div id="age-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-icon-wrapper">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h2>Step 2: Age & Terms Verification</h2>
+                <span class="badge-18">18+ ONLY</span>
+            </div>
+            
+            <div class="modal-body">
+                <p class="modal-subtitle">You must be 18 years of age or older to enter RandomConnect.</p>
+                <div class="terms-box">
+                    <h4>Community Terms & Guidelines:</h4>
+                    <ul>
+                        <li><i class="fa-solid fa-check text-success"></i> I confirm I am 18 years of age or older.</li>
+                        <li><i class="fa-solid fa-check text-success"></i> I agree not to share explicit, illegal, or predatory content.</li>
+                        <li><i class="fa-solid fa-check text-success"></i> I understand chats are 1-on-1, random, and unmoderated.</li>
+                        <li><i class="fa-solid fa-check text-success"></i> I will respect other users and maintain friendly conversation.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button id="decline-age-btn" class="btn btn-secondary">I am under 18 (Exit)</button>
+                <button id="accept-age-btn" class="btn btn-success btn-glow">
+                    <i class="fa-solid fa-shield-halved"></i> I Agree & Enter Chat
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Under 18 Block Modal -->
+    <div id="blocked-modal" class="modal-overlay hidden">
+        <div class="modal-card text-center">
+            <div class="modal-icon-wrapper danger">
+                <i class="fa-solid fa-ban"></i>
+            </div>
+            <h2>Access Restricted</h2>
+            <p>Sorry, you must be 18 years or older to use RandomConnect.</p>
+            <div class="modal-footer justify-center">
+                <button id="retry-age-btn" class="btn btn-secondary">Back to Landing</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        socket.on("online-count", count => {
+            const el = document.getElementById("online-counter-landing");
+            if (el) el.textContent = `${count} Online`;
+        });
+
+        const startFlowBtn = document.getElementById("start-chat-flow-btn");
+        const genderModal = document.getElementById("gender-modal");
+        const ageModal = document.getElementById("age-modal");
+        const blockedModal = document.getElementById("blocked-modal");
+        const cancelGenderBtn = document.getElementById("cancel-gender-btn");
+        const acceptAgeBtn = document.getElementById("accept-age-btn");
+        const declineAgeBtn = document.getElementById("decline-age-btn");
+        const retryAgeBtn = document.getElementById("retry-age-btn");
+        const genderBtns = document.querySelectorAll(".gender-card-btn");
+
+        let selectedGender = localStorage.getItem("user_gender") || "";
+
+        startFlowBtn.addEventListener("click", () => {
+            if (localStorage.getItem("age_verified_18") === "true" && localStorage.getItem("user_gender")) {
+                window.location.href = "chat.html";
+            } else {
+                // First open gender modal
+                genderModal.classList.add("active");
+            }
+        });
+
+        genderBtns.forEach(btn => {
+            btn.addEventListener("click", () => {
+                selectedGender = btn.getAttribute("data-gender");
+                localStorage.setItem("user_gender", selectedGender);
+                
+                // Hide gender modal, show 18+ modal
+                genderModal.classList.remove("active");
+                ageModal.classList.add("active");
+            });
+        });
+
+        cancelGenderBtn.addEventListener("click", () => {
+            genderModal.classList.remove("active");
+        });
+
+        acceptAgeBtn.addEventListener("click", () => {
+            localStorage.setItem("age_verified_18", "true");
+            window.location.href = "chat.html";
+        });
+
+        declineAgeBtn.addEventListener("click", () => {
+            ageModal.classList.remove("active");
+            blockedModal.classList.remove("hidden");
+            blockedModal.classList.add("active");
+        });
+
+        retryAgeBtn.addEventListener("click", () => {
+            blockedModal.classList.remove("active");
+            blockedModal.classList.add("hidden");
+        });
+    </script>
+</body>
 </html>

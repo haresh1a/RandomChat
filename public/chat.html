@@ -1,44 +1,100 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="shortcut icon" href="https://cdn-icons-png.flaticon.com/512/3845/3845696.png" type="image/x-icon" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/all.min.css" integrity="sha256-mmgLkCYLUQbXn0B1SRqzHar6dCnv9oZFPEC1g1cwlkk=" crossorigin="anonymous" />
-  <link rel="stylesheet" href="css/style.css">
-  <title>ChatCode App</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RandomConnect - Live 1-on-1 Chat</title>
+    <link rel="shortcut icon" href="https://cdn-icons-png.flaticon.com/512/3845/3845696.png" type="image/x-icon" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <div class="chat-container">
-    <header class="chat-header">
-      <h1><i class="fas fa-smile"></i> ChatCode</h1>
-      <a href="index.html" class="btn">Leave Room</a>
-    </header>
-    <main class="chat-main">
-      <div class="chat-sidebar">
-        <h3><i class="fas fa-comments"></i> Room Name:</h3>
-        <h2 id="room-name"></h2>
-        <h3><i class="fas fa-users"></i> Users</h3>
-        <ul id="users"></ul>
-      </div>
-      <div class="chat-messages"></div> 
-    </main>
-    <div class="chat-form-container">
-      <form id="chat-form">
-        <input
-          id="msg"
-          type="text"
-          placeholder="Enter Message"
-          required
-          autocomplete="off"
-        />
-        <button class="btn"><i class="fas fa-paper-plane"></i> Send</button>
-      </form>
-    </div>
-  </div>
+<body class="chat-body">
+    <!-- Background glows -->
+    <div class="bg-blur bg-blur-1"></div>
+    <div class="bg-blur bg-blur-2"></div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qs/6.11.2/qs.min.js" integrity="sha512-vCegEXqPUYpZsTGz2lk0jaQ1psxtFeniVJACAXhMVxuoYa/N4nZkjoVFOxLwP7uGeQOoemiz7DQrIpRTj4IBPw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="js/main.js"></script>
+    <div class="app-layout">
+        <!-- Top Navigation -->
+        <header class="chat-topbar">
+            <div class="topbar-left">
+                <a href="index.html" class="logo-sm">
+                    <i class="fa-solid fa-comments logo-icon"></i>
+                    <span>Random<span class="highlight">Connect</span></span>
+                </a>
+                <div id="status-badge" class="status-badge waiting">
+                    <span class="status-dot"></span>
+                    <span id="status-text">Looking for a stranger...</span>
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                <div class="online-badge-sm">
+                    <span class="pulse-dot"></span>
+                    <span id="online-counter-chat">0 Online</span>
+                </div>
+                <a href="index.html" class="btn btn-icon" title="Exit Chat">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span class="hide-mobile">Exit</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Main Chat Area -->
+        <main class="chat-viewport">
+            <div class="chat-messages-container" id="chat-messages">
+                <!-- Dynamic messages go here -->
+                <div class="system-card">
+                    <div class="system-card-icon"><i class="fa-solid fa-shield-cat"></i></div>
+                    <div class="system-card-content">
+                        <h3>Welcome to RandomConnect!</h3>
+                        <p>You will be paired with a random person from anywhere in the world. Remember to follow our 18+ community guidelines.</p>
+                        <div class="system-tips">
+                            <span><i class="fa-solid fa-keyboard"></i> Press <kbd>ESC</kbd> to skip partner</span>
+                            <span><i class="fa-solid fa-paper-plane"></i> Press <kbd>ENTER</kbd> to send</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Typing indicator -->
+            <div id="typing-indicator" class="typing-container hidden">
+                <div class="typing-bubble">
+                    <span class="typing-text">Stranger is typing</span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Controls -->
+        <footer class="chat-controls">
+            <form id="chat-form" class="controls-form">
+                <button type="button" id="action-btn" class="btn btn-action searching">
+                    <span id="action-btn-text">Searching...</span>
+                    <span class="btn-subtext">(ESC)</span>
+                </button>
+                <div class="input-wrapper">
+                    <input 
+                        type="text" 
+                        id="msg-input" 
+                        placeholder="Say hello to stranger..." 
+                        autocomplete="off" 
+                        disabled
+                    />
+                </div>
+                <button type="submit" id="send-btn" class="btn btn-send" disabled>
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span class="hide-mobile">Send</span>
+                </button>
+            </form>
+        </footer>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="js/main.js"></script>
 </body>
 </html>
