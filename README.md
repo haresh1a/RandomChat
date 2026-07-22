@@ -1,65 +1,102 @@
-# Realtime_Chat_App
+# RandomConnect 🌐
 
-A simple real-time chat application built with Node.js and Socket.IO.
+> An Omegle-inspired real-time 1-on-1 random chat application with age verification, gender selection, instant matching queue, live typing indicators, and a modern glassmorphism dark UI.
 
-## Table of Contents
+![Node.js](https://img.shields.io/badge/Node.js-v18%2B-green?style=flat-square&logo=node.js)
+![Express](https://img.shields.io/badge/Express-v4-black?style=flat-square&logo=express)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-v4-white?style=flat-square&logo=socket.io)
+![Azure](https://img.shields.io/badge/Azure-App%20Service-0078D4?style=flat-square&logo=microsoftazure)
 
-- [Overview](#overview)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-- [Usage](#usage)
-- [Configuration](#configuration)
+---
 
-## Overview
+## 🚀 Features
 
-This real-time chat application allows users to join different chat rooms and exchange messages in real-time. It uses Node.js on the server side and Socket.IO for real-time communication between clients and the server.
+- ♂️♀️ **Step 1: Gender Selection**: Select your gender (Male / Female) before entering the matching pool.
+- 🛡️ **Step 2: Mandatory 18+ Verification Modal**: Enforces an 18+ age agreement and community guidelines verification before allowing entry into the chat.
+- ⚡ **Instant 1-on-1 Random Pairing**: Automatically pairs waiting users globally in private, anonymous chat rooms.
+- ⏭️ **Omegle Skip Controls**: Dual-function `Stop` ➔ `Really?` ➔ `New Partner` button workflow with instant `ESC` key shortcut support.
+- 💬 **Real-time Typing Indicators**: Live `Stranger is typing...` animated indicator across the top status badge, bottom control bar, and in-stream chat message list.
+- 🎨 **Modern Glassmorphism UI**: High-contrast dark theme built with CSS variables, smooth blur effects, glowing status badges, and full mobile responsiveness.
+- ☁️ **Azure App Service & GitHub Actions**: Ready for automated CI/CD deployment with Azure Student Pack and WebSocket support.
 
-## Getting Started
+---
+
+## 🛠️ Tech Stack
+
+- **Backend**: Node.js, Express, Socket.IO, Dotenv
+- **Frontend**: HTML5, Vanilla CSS3 (Glassmorphism & Design Tokens), JavaScript ES6+
+- **Cloud & Deployment**: Azure App Service (Linux), GitHub Actions CI/CD
+
+---
+
+## 📁 Project Structure
+
+```plaintext
+RandomChat/
+├── app.js                     # Express server & Socket.IO random pairing handlers
+├── utils/
+│   ├── users.js               # Waiting queue & active 1-on-1 pairing sessions
+│   └── messages.js            # Message formatting helper
+├── public/
+│   ├── index.html             # Landing page with Gender & 18+ verification modals
+   ├── chat.html              # Omegle-style 1-on-1 chat interface
+   ├── js/main.js             # Client Socket.IO state machine & typing logic
+   └── css/style.css          # Glassmorphism dark design system & responsive UI
+└── .github/workflows/
+    └── main_randomchat1.yml   # Azure App Service CI/CD deployment pipeline
+```
+
+---
+
+## 💻 Getting Started Locally
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) installed on your machine.
+- [Node.js](https://nodejs.org/) (v18 or higher)
+- npm
 
 ### Installation
 
-1. Clone this repository:
-
+1. **Clone the repository**:
    ```bash
-   git clone https://github.com/yourusername/real-time-chat-app.git
+   git clone https://github.com/haresh1a/RandomChat.git
+   cd RandomChat
    ```
 
-2. Change to the project directory:
-
-   ```bash
-   cd Realtime_Chat_App
-   ```
-
-3. Install the dependencies:
-
+2. **Install dependencies**:
    ```bash
    npm install
    ```
 
-## Usage
-
-1. Start the server:
-
+3. **Start the server**:
    ```bash
+   # Development mode (with nodemon)
+   npm run dev
+
+   # Production mode
    npm start
    ```
 
-2. Open your web browser and visit `http://localhost:3000` to access the chat application.
+4. **Access the web app**:
+   Open your browser and navigate to `http://localhost:3000`. Open two browser windows (or incognito) to test the 1-on-1 random pairing and real-time typing indicators!
 
-3. Choose a username and a chat room to join, and start chatting in real-time.
+---
 
-## Configuration
+## ☁️ Deploying to Azure App Service (Student Pack)
 
-Before running the application, you may customize the server configuration in the `.env` file.
+1. **Create Web App**:
+   - Go to [Azure Portal](https://portal.azure.com) -> Create Web App.
+   - Choose **Node 18 LTS** or **Node 20 LTS**, **Linux**, and **Free F1 / Basic** tier.
+2. **Connect Deployment Center**:
+   - Under **Deployment Center**, select **GitHub**, choose `haresh1a/RandomChat`, and set branch to `main`.
+3. **Set Publish Profile Secret**:
+   - Download the publish profile from Azure Portal.
+   - In GitHub repository **Settings** -> **Secrets and variables** -> **Actions**, add a secret named `AZUREAPPSERVICE_PUBLISHPROFILE` with the contents of the file.
+4. **Enable WebSockets**:
+   - In Azure Portal -> **Settings** -> **Configuration** -> **General settings**, set **Web sockets** to **On**.
 
-```plaintext
-# Server Configuration
-SERVER_PORT=3000
-```
+---
 
-**Important:** Make sure to rename the `.example.env` file to `.env` and fill it with your specific configuration values.
+## 📝 License
+
+Distributed under the ISC License. See `package.json` for details.
