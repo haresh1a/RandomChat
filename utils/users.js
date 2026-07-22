@@ -23,8 +23,8 @@ export function addToQueue(socketId, username = 'Stranger', gender = 'Unspecifie
 }
 
 export function removeFromQueue(socketId) {
-    const index = waitingQueue.findIndex(user => user.id === socketId);
-    if (index !== -1) {
+    let index;
+    while ((index = waitingQueue.findIndex(user => user.id === socketId)) !== -1) {
         waitingQueue.splice(index, 1);
     }
 }
