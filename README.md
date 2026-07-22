@@ -39,9 +39,9 @@ RandomChat/
 │   └── messages.js            # Message formatting helper
 ├── public/
 │   ├── index.html             # Landing page with Gender & 18+ verification modals
-   ├── chat.html              # Omegle-style 1-on-1 chat interface
-   ├── js/main.js             # Client Socket.IO state machine & typing logic
-   └── css/style.css          # Glassmorphism dark design system & responsive UI
+│   ├── chat.html              # Omegle-style 1-on-1 chat interface
+│   ├── js/main.js             # Client Socket.IO state machine & typing logic
+│   └── css/style.css          # Glassmorphism dark design system & responsive UI
 └── .github/workflows/
     └── main_randomchat1.yml   # Azure App Service CI/CD deployment pipeline
 ```
@@ -59,7 +59,7 @@ RandomChat/
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/haresh1a/RandomChat.git
+   git clone https://github.com/your-username/RandomChat.git
    cd RandomChat
    ```
 
@@ -88,7 +88,7 @@ RandomChat/
    - Go to [Azure Portal](https://portal.azure.com) -> Create Web App.
    - Choose **Node 18 LTS** or **Node 20 LTS**, **Linux**, and **Free F1 / Basic** tier.
 2. **Connect Deployment Center**:
-   - Under **Deployment Center**, select **GitHub**, choose `haresh1a/RandomChat`, and set branch to `main`.
+   - Under **Deployment Center**, select **GitHub**, choose your repository, and set branch to `main`.
 3. **Set Publish Profile Secret**:
    - Download the publish profile from Azure Portal.
    - In GitHub repository **Settings** -> **Secrets and variables** -> **Actions**, add a secret named `AZUREAPPSERVICE_PUBLISHPROFILE` with the contents of the file.
