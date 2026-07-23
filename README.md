@@ -2,12 +2,19 @@
 
 > An Omegle-inspired real-time 1-on-1 random chat application with age verification, gender selection, instant matching queue, live typing indicators, and a modern glassmorphism dark UI.
 
+[![Telegram Bot](https://img.shields.io/badge/Telegram-@RandomConnectXOBot-24A1DE?style=for-the-badge&logo=telegram)](http://t.me/RandomConnectXOBot)
+
 ![Node.js](https://img.shields.io/badge/Node.js-v18%2B-green?style=flat-square&logo=node.js)
 ![Express](https://img.shields.io/badge/Express-v4-black?style=flat-square&logo=express)
 ![Socket.IO](https://img.shields.io/badge/Socket.IO-v4-white?style=flat-square&logo=socket.io)
 ![Azure](https://img.shields.io/badge/Azure-App%20Service-0078D4?style=flat-square&logo=microsoftazure)
 
 ---
+
+## 🤖 Telegram Bot
+
+RandomConnect is also available directly on Telegram!
+👉 **Official Bot:** [http://t.me/RandomConnectXOBot](http://t.me/RandomConnectXOBot) (`@RandomConnectXOBot`)
 
 ## 🚀 Features
 
