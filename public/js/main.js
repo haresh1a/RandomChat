@@ -114,15 +114,15 @@ function setChatState(newState) {
     if (typeof anime !== "undefined") {
         anime({
             targets: statusBadge,
-            scale: [0.88, 1],
-            duration: 350,
-            easing: "spring(1, 85, 10, 0)"
+            scale: [0.94, 1],
+            duration: 200,
+            easing: "easeOutCubic"
         });
         anime({
             targets: actionBtn,
-            scale: [0.92, 1],
-            duration: 350,
-            easing: "spring(1, 85, 10, 0)"
+            scale: [0.95, 1],
+            duration: 200,
+            easing: "easeOutCubic"
         });
     }
 }
@@ -241,11 +241,11 @@ function appendMessage(sender, text, time) {
     if (typeof anime !== "undefined") {
         anime({
             targets: msgDiv,
-            translateY: [15, 0],
-            scale: [0.95, 1],
+            translateY: [10, 0],
+            scale: [0.97, 1],
             opacity: [0, 1],
-            easing: "spring(1, 85, 12, 0)",
-            duration: 500
+            easing: "cubicBezier(0.16, 1, 0.3, 1)",
+            duration: 220
         });
     }
 }
@@ -263,10 +263,10 @@ function addSystemNotice(text) {
     if (typeof anime !== "undefined") {
         anime({
             targets: noticeDiv,
-            scale: [0.9, 1],
+            scale: [0.94, 1],
             opacity: [0, 1],
-            easing: "spring(1, 90, 10, 0)",
-            duration: 450
+            easing: "cubicBezier(0.16, 1, 0.3, 1)",
+            duration: 220
         });
     }
 }
@@ -291,10 +291,10 @@ function clearChatLog() {
     if (typeof anime !== "undefined") {
         anime({
             targets: ".system-card",
-            scale: [0.92, 1],
+            scale: [0.95, 1],
             opacity: [0, 1],
-            easing: "spring(1, 85, 10, 0)",
-            duration: 500
+            easing: "cubicBezier(0.16, 1, 0.3, 1)",
+            duration: 250
         });
     }
 }
@@ -327,10 +327,10 @@ function showTypingIndicator() {
         if (typeof anime !== "undefined") {
             anime({
                 targets: typingNoticeElement,
-                translateY: [10, 0],
+                translateY: [6, 0],
                 opacity: [0, 1],
-                easing: "easeOutQuad",
-                duration: 300
+                easing: "easeOutCubic",
+                duration: 180
             });
         }
     }

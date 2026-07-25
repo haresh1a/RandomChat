@@ -216,56 +216,56 @@
 
         let selectedGender = localStorage.getItem("user_gender") || "";
 
-        // --- Anime.js Hero Entrance Timeline ---
+        // --- Anime.js Fast Responsive Hero Entrance Timeline (0 to 0.5s) ---
         window.addEventListener("DOMContentLoaded", () => {
             if (typeof anime !== "undefined") {
                 const tl = anime.timeline({
-                    easing: "spring(1, 80, 10, 0)"
+                    easing: "cubicBezier(0.16, 1, 0.3, 1)"
                 });
 
                 tl.add({
                     targets: ".landing-header",
-                    translateY: [-40, 0],
+                    translateY: [-20, 0],
                     opacity: [0, 1],
-                    duration: 800
+                    duration: 300
                 })
                 .add({
                     targets: ".hero-tag",
-                    translateY: [-20, 0],
+                    translateY: [-10, 0],
                     opacity: [0, 1],
-                    duration: 600
-                }, "-=500")
+                    duration: 250
+                }, "-=200")
                 .add({
                     targets: ".hero-content h1",
-                    translateY: [30, 0],
+                    translateY: [15, 0],
                     opacity: [0, 1],
-                    duration: 700
-                }, "-=400")
+                    duration: 300
+                }, "-=200")
                 .add({
                     targets: ".hero-content p",
-                    translateY: [20, 0],
+                    translateY: [10, 0],
                     opacity: [0, 1],
-                    duration: 600
-                }, "-=500")
+                    duration: 250
+                }, "-=200")
                 .add({
                     targets: ".feature-card",
-                    scale: [0.85, 1],
-                    translateY: [25, 0],
+                    scale: [0.92, 1],
+                    translateY: [15, 0],
                     opacity: [0, 1],
-                    delay: anime.stagger(120),
-                    duration: 700
-                }, "-=400")
+                    delay: anime.stagger(40),
+                    duration: 300
+                }, "-=200")
                 .add({
                     targets: ".cta-buttons .btn",
-                    scale: [0.9, 1],
+                    scale: [0.95, 1],
                     opacity: [0, 1],
-                    delay: anime.stagger(100),
-                    duration: 600
-                }, "-=400");
+                    delay: anime.stagger(40),
+                    duration: 250
+                }, "-=200");
             }
         });
 
-        // --- Anime.js Modal Transitions ---
+        // --- Fast Modal Transitions (250ms) ---
         function animateModalIn(modalSelector, cardSelector) {
             const modal = document.querySelector(modalSelector);
             const card = document.querySelector(cardSelector);
@@ -273,11 +273,11 @@
             if (typeof anime !== "undefined" && card) {
                 anime({
                     targets: card,
-                    scale: [0.8, 1],
-                    translateY: [30, 0],
+                    scale: [0.88, 1],
+                    translateY: [15, 0],
                     opacity: [0, 1],
-                    easing: "spring(1, 85, 12, 0)",
-                    duration: 600
+                    easing: "cubicBezier(0.16, 1, 0.3, 1)",
+                    duration: 250
                 });
             }
         }
@@ -290,10 +290,11 @@
                 if (typeof anime !== "undefined") {
                     anime({
                         targets: ".gender-card-btn",
-                        translateY: [20, 0],
+                        translateY: [10, 0],
                         opacity: [0, 1],
-                        delay: anime.stagger(100),
-                        easing: "easeOutQuad"
+                        delay: anime.stagger(30),
+                        easing: "easeOutCubic",
+                        duration: 250
                     });
                 }
             }
@@ -307,18 +308,19 @@
                 if (typeof anime !== "undefined") {
                     anime({
                         targets: btn,
-                        scale: [1, 0.92, 1],
-                        duration: 250,
-                        easing: "easeInOutQuad",
+                        scale: [1, 0.95, 1],
+                        duration: 120,
+                        easing: "easeOutCubic",
                         complete: () => {
                             genderModal.classList.remove("active");
                             animateModalIn("#age-modal", "#age-modal .modal-card");
                             anime({
                                 targets: "#age-modal .terms-box li",
-                                translateX: [-15, 0],
+                                translateX: [-10, 0],
                                 opacity: [0, 1],
-                                delay: anime.stagger(70),
-                                easing: "easeOutQuad"
+                                delay: anime.stagger(30),
+                                easing: "easeOutCubic",
+                                duration: 250
                             });
                         }
                     });
