@@ -229,27 +229,38 @@
                     <i class="fa-solid fa-user-lock"></i>
                 </div>
                 <h2 id="auth-modal-title">Sign In to RandomConnect</h2>
-                <p class="modal-subtitle">Unlock Friends list, Match History, and Premium Filters.</p>
+                <p class="modal-subtitle" id="auth-modal-subtitle">Unlock Friends list, Match History, and Premium Filters.</p>
             </div>
             <form id="auth-form" class="modal-body">
                 <div id="auth-error-msg" class="alert-danger hidden"></div>
+                <div id="auth-success-msg" class="alert-success hidden" style="background: rgba(34, 197, 94, 0.15); color: #22c55e; padding: 12px; border-radius: 8px; margin-bottom: 15px; font-size: 14px;"></div>
                 
                 <div id="username-group" class="input-group hidden">
                     <label>Username</label>
                     <input type="text" id="auth-username" placeholder="Choose a username" autocomplete="off" />
                 </div>
-                <div class="input-group">
+                <div id="email-group" class="input-group">
                     <label>Email Address</label>
                     <input type="email" id="auth-email" placeholder="name@example.com" required />
                 </div>
-                <div class="input-group">
+                <div id="password-group" class="input-group">
                     <label>Password</label>
                     <input type="password" id="auth-password" placeholder="••••••••" required />
                 </div>
 
+                <!-- 🔑 OTP Verification Group -->
+                <div id="otp-group" class="input-group hidden">
+                    <label>6-Digit Verification Code (OTP)</label>
+                    <input type="text" id="auth-otp" placeholder="e.g. 123456" maxlength="6" autocomplete="one-time-code" style="letter-spacing: 4px; font-size: 18px; text-align: center;" />
+                    <p class="text-muted" style="font-size: 12px; margin-top: 6px;">Check your email inbox or server console for your 6-digit code.</p>
+                </div>
+
                 <div class="modal-footer justify-between margin-top-20">
                     <button type="button" id="close-auth-btn" class="btn btn-secondary">Cancel</button>
-                    <button type="submit" id="auth-submit-btn" class="btn btn-primary">Sign In</button>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" id="resend-otp-btn" class="btn btn-secondary hidden">Resend OTP</button>
+                        <button type="submit" id="auth-submit-btn" class="btn btn-primary">Sign In</button>
+                    </div>
                 </div>
                 <p class="text-center margin-top-20 text-muted">
                     <span id="auth-toggle-text">Don't have an account?</span>
@@ -411,22 +422,74 @@
         if (openAuthBtn) openAuthBtn.addEventListener("click", () => showModal(authModal));
         if (closeAuthBtn) closeAuthBtn.addEventListener("click", () => hideModal(authModal));
 
+        let isSignUpMode = false;
+        let isOtpMode = false;
+        let pendingEmail = "";
+
+        const otpGroup = document.getElementById("otp-group");
+        const authOtpInput = document.getElementById("auth-otp");
+        const resendOtpBtn = document.getElementById("resend-otp-btn");
+        const authSuccessMsg = document.getElementById("auth-success-msg");
+        const emailGroup = document.getElementById("email-group");
+        const passwordGroup = document.getElementById("password-group");
+        const authModalSubtitle = document.getElementById("auth-modal-subtitle");
+
+        function resetAuthModal() {
+            isOtpMode = false;
+            authErrorMsg.classList.add("hidden");
+            authSuccessMsg.classList.add("hidden");
+            if (otpGroup) otpGroup.classList.add("hidden");
+            if (resendOtpBtn) resendOtpBtn.classList.add("hidden");
+            if (emailGroup) emailGroup.classList.remove("hidden");
+            if (passwordGroup) passwordGroup.classList.remove("hidden");
+            if (authOtpInput) authOtpInput.value = "";
+
+            if (isSignUpMode) {
+                if (usernameGroup) usernameGroup.classList.remove("hidden");
+                authModalTitle.textContent = "Create an Account";
+                authSubmitBtn.textContent = "Sign Up";
+                authToggleText.textContent = "Already have an account?";
+                authToggleBtn.textContent = "Sign In";
+            } else {
+                if (usernameGroup) usernameGroup.classList.add("hidden");
+                authModalTitle.textContent = "Sign In to RandomConnect";
+                authSubmitBtn.textContent = "Sign In";
+                authToggleText.textContent = "Don't have an account?";
+                authToggleBtn.textContent = "Sign Up";
+            }
+        }
+
         if (authToggleBtn) {
             authToggleBtn.addEventListener("click", (e) => {
                 e.preventDefault();
                 isSignUpMode = !isSignUpMode;
-                if (isSignUpMode) {
-                    usernameGroup.classList.remove("hidden");
-                    authModalTitle.textContent = "Create an Account";
-                    authSubmitBtn.textContent = "Sign Up";
-                    authToggleText.textContent = "Already have an account?";
-                    authToggleBtn.textContent = "Sign In";
-                } else {
-                    usernameGroup.classList.add("hidden");
-                    authModalTitle.textContent = "Sign In to RandomConnect";
-                    authSubmitBtn.textContent = "Sign In";
-                    authToggleText.textContent = "Don't have an account?";
-                    authToggleBtn.textContent = "Sign Up";
+                resetAuthModal();
+            });
+        }
+
+        if (resendOtpBtn) {
+            resendOtpBtn.addEventListener("click", async () => {
+                if (!pendingEmail) return;
+                authErrorMsg.classList.add("hidden");
+                authSuccessMsg.classList.add("hidden");
+
+                try {
+                    const res = await fetch("/api/auth/resend-otp", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email: pendingEmail })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        authErrorMsg.textContent = data.error || "Failed to resend OTP.";
+                        authErrorMsg.classList.remove("hidden");
+                        return;
+                    }
+                    authSuccessMsg.textContent = data.message || "New 6-digit OTP code sent!";
+                    authSuccessMsg.classList.remove("hidden");
+                } catch (err) {
+                    authErrorMsg.textContent = "Failed to reach server.";
+                    authErrorMsg.classList.remove("hidden");
                 }
             });
         }
@@ -436,10 +499,51 @@
             authForm.addEventListener("submit", async (e) => {
                 e.preventDefault();
                 authErrorMsg.classList.add("hidden");
+                authSuccessMsg.classList.add("hidden");
 
+                // OTP Verification Submission
+                if (isOtpMode) {
+                    const otpCode = authOtpInput.value.trim();
+                    if (!otpCode || otpCode.length !== 6) {
+                        authErrorMsg.textContent = "Please enter the 6-digit OTP code.";
+                        authErrorMsg.classList.remove("hidden");
+                        return;
+                    }
+
+                    try {
+                        const res = await fetch("/api/auth/verify-otp", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ email: pendingEmail, otpCode })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            authErrorMsg.textContent = data.error || "Verification failed.";
+                            authErrorMsg.classList.remove("hidden");
+                            return;
+                        }
+
+                        localStorage.setItem("auth_token", data.token);
+                        localStorage.setItem("user_name", data.user.username);
+                        if (data.user.gender) localStorage.setItem("user_gender", data.user.gender);
+
+                        hideModal(authModal);
+                        if (authBtnText) authBtnText.textContent = data.user.username;
+                        alert(`🎉 Account verified! Welcome, ${data.user.username}.`);
+                        resetAuthModal();
+                    } catch (err) {
+                        authErrorMsg.textContent = "Server connection error.";
+                        authErrorMsg.classList.remove("hidden");
+                    }
+                    return;
+                }
+
+                // Normal Login / Signup Submission
                 const email = document.getElementById("auth-email").value.trim();
                 const password = document.getElementById("auth-password").value.trim();
-                const username = document.getElementById("auth-username").value.trim();
+                const username = document.getElementById("auth-username") ? document.getElementById("auth-username").value.trim() : "";
+
+                pendingEmail = email;
 
                 const endpoint = isSignUpMode ? "/api/auth/register" : "/api/auth/login";
                 const payload = isSignUpMode ? { username, email, password, gender: selectedGender } : { email, password };
@@ -452,8 +556,38 @@
                     });
                     const data = await res.json();
                     if (!res.ok) {
+                        if (data.requiresVerification) {
+                            // Switch to OTP verification mode
+                            isOtpMode = true;
+                            if (usernameGroup) usernameGroup.classList.add("hidden");
+                            if (passwordGroup) passwordGroup.classList.add("hidden");
+                            if (otpGroup) otpGroup.classList.remove("hidden");
+                            if (resendOtpBtn) resendOtpBtn.classList.remove("hidden");
+                            authModalTitle.textContent = "Enter Verification Code";
+                            authModalSubtitle.textContent = `A 6-digit code was sent to ${pendingEmail}`;
+                            authSubmitBtn.textContent = "Verify & Complete";
+                            authSuccessMsg.textContent = data.error || data.message || "Please enter the 6-digit OTP code.";
+                            authSuccessMsg.classList.remove("hidden");
+                            return;
+                        }
+
                         authErrorMsg.textContent = data.error || "Authentication failed.";
                         authErrorMsg.classList.remove("hidden");
+                        return;
+                    }
+
+                    if (data.requiresVerification) {
+                        // Registration success -> prompt for OTP
+                        isOtpMode = true;
+                        if (usernameGroup) usernameGroup.classList.add("hidden");
+                        if (passwordGroup) passwordGroup.classList.add("hidden");
+                        if (otpGroup) otpGroup.classList.remove("hidden");
+                        if (resendOtpBtn) resendOtpBtn.classList.remove("hidden");
+                        authModalTitle.textContent = "Verify Your Email";
+                        authModalSubtitle.textContent = `Enter the 6-digit OTP code sent to ${pendingEmail}`;
+                        authSubmitBtn.textContent = "Verify OTP";
+                        authSuccessMsg.textContent = data.message || "6-digit OTP code sent!";
+                        authSuccessMsg.classList.remove("hidden");
                         return;
                     }
 
@@ -464,6 +598,7 @@
                     hideModal(authModal);
                     if (authBtnText) authBtnText.textContent = data.user.username;
                     alert(`Welcome, ${data.user.username}! You are now signed in.`);
+                    resetAuthModal();
                 } catch (err) {
                     authErrorMsg.textContent = "Server connection error.";
                     authErrorMsg.classList.remove("hidden");

@@ -6,6 +6,7 @@ import messageFormat from "./utils/messages.js";
 import * as userMethods from "./utils/users.js";
 import { connectDB, User, Friend, DirectMessage, MatchHistory } from "./utils/db.js";
 import { hashPassword, comparePassword, generateToken, verifyToken } from "./utils/auth.js";
+import { sendOTPEmail } from "./utils/email.js";
 
 dotenv.config();
 
@@ -35,7 +36,7 @@ app.use(Express.static("public"));
 
 // --- REST API ENDPOINTS ---
 
-// Register Endpoint
+// Register Endpoint with OTP Generation
 app.post("/api/auth/register", async (req, res) => {
     try {
         const { username, email, password, gender } = req.body;
@@ -43,21 +44,105 @@ app.post("/api/auth/register", async (req, res) => {
             return res.status(400).json({ error: "Username, email, and password are required." });
         }
 
-        const existingUser = await User.findOne({ $or: [{ email }, { username }] });
+        if (password.length < 6) {
+            return res.status(400).json({ error: "Password must be at least 6 characters long." });
+        }
+
+        const existingUser = await User.findOne({ $or: [{ email: email.toLowerCase().trim() }, { username: username.trim() }] });
         if (existingUser) {
             return res.status(400).json({ error: "Username or email already exists." });
         }
 
         const passwordHash = await hashPassword(password);
+        const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
         const user = await User.create({
             username: username.trim(),
             email: email.toLowerCase().trim(),
             passwordHash,
-            gender: gender || "Unspecified"
+            gender: gender || "Unspecified",
+            isVerified: false,
+            otpCode,
+            otpExpires
         });
 
+        // Send OTP Email
+        await sendOTPEmail(user.email, otpCode);
+
+        res.json({
+            requiresVerification: true,
+            email: user.email,
+            message: "Registration successful! A 6-digit OTP code has been sent to your email."
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Verify OTP Endpoint
+app.post("/api/auth/verify-otp", async (req, res) => {
+    try {
+        const { email, otpCode } = req.body;
+        if (!email || !otpCode) {
+            return res.status(400).json({ error: "Email and 6-digit OTP code are required." });
+        }
+
+        const user = await User.findOne({ email: email.toLowerCase().trim() });
+        if (!user) {
+            return res.status(404).json({ error: "User account not found." });
+        }
+
+        if (user.isVerified) {
+            const token = generateToken(user);
+            return res.json({ token, user: { id: user._id, username: user.username, email: user.email, gender: user.gender, tier: user.tier } });
+        }
+
+        if (user.otpCode !== otpCode.trim() || !user.otpExpires || user.otpExpires < new Date()) {
+            return res.status(400).json({ error: "Invalid or expired OTP code. Please click Resend OTP." });
+        }
+
+        user.isVerified = true;
+        user.otpCode = null;
+        user.otpExpires = null;
+        await user.save();
+
         const token = generateToken(user);
-        res.json({ token, user: { id: user._id, username: user.username, email: user.email, gender: user.gender, tier: user.tier } });
+        res.json({
+            message: "Account verified successfully!",
+            token,
+            user: { id: user._id, username: user.username, email: user.email, gender: user.gender, tier: user.tier }
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Resend OTP Endpoint
+app.post("/api/auth/resend-otp", async (req, res) => {
+    try {
+        const { email } = req.body;
+        if (!email) {
+            return res.status(400).json({ error: "Email address is required." });
+        }
+
+        const user = await User.findOne({ email: email.toLowerCase().trim() });
+        if (!user) {
+            return res.status(404).json({ error: "User account not found." });
+        }
+
+        if (user.isVerified) {
+            return res.status(400).json({ error: "Account is already verified. Please sign in." });
+        }
+
+        const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+        user.otpCode = otpCode;
+        user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+        await user.save();
+
+        await sendOTPEmail(user.email, otpCode);
+
+        res.json({ message: "A new 6-digit OTP code has been sent to your email." });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -79,6 +164,14 @@ app.post("/api/auth/login", async (req, res) => {
         const isMatch = await comparePassword(password, user.passwordHash);
         if (!isMatch) {
             return res.status(400).json({ error: "Invalid email or password." });
+        }
+
+        if (!user.isVerified) {
+            return res.status(403).json({
+                requiresVerification: true,
+                email: user.email,
+                error: "Your account is not verified yet. Please enter the OTP sent to your email."
+            });
         }
 
         const token = generateToken(user);

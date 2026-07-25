@@ -275,14 +275,31 @@ socket.on("friend-request-accepted", () => {
     fetchFriends();
 });
 
+// Get outgoing WebRTC stream (Canvas blurred video track if in video mode)
+function getOutgoingStream() {
+    if (!localStream) return null;
+    if (activeMode === "video" && privacyEngine && localCanvas) {
+        const canvasStream = privacyEngine.getCanvasStream();
+        if (canvasStream && canvasStream.getVideoTracks().length > 0) {
+            const videoTrack = canvasStream.getVideoTracks()[0];
+            const audioTrack = localStream.getAudioTracks()[0];
+            const tracks = [videoTrack];
+            if (audioTrack) tracks.push(audioTrack);
+            return new MediaStream(tracks);
+        }
+    }
+    return localStream;
+}
+
 // WebRTC PeerConnection Setup
 async function setupWebRTC(isInitiator) {
     closePeerConnection();
     peerConnection = new RTCPeerConnection(rtcConfig);
 
-    if (localStream) {
-        localStream.getTracks().forEach((track) => {
-            peerConnection.addTrack(track, localStream);
+    const outgoingStream = getOutgoingStream();
+    if (outgoingStream) {
+        outgoingStream.getTracks().forEach((track) => {
+            peerConnection.addTrack(track, outgoingStream);
         });
     }
 
@@ -318,6 +335,16 @@ function closePeerConnection() {
     }
     if (remoteVideo) remoteVideo.srcObject = null;
     if (videoPlaceholder) videoPlaceholder.classList.remove("hidden");
+}
+
+function stopAllLocalMediaTracks() {
+    if (privacyEngine) {
+        privacyEngine.stopProcessing();
+    }
+    if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+    }
 }
 
 // UI State handler: Controls enabling inputs and action button states

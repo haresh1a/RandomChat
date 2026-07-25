@@ -11,6 +11,13 @@ export async function connectDB() {
         await mongoose.connect(mongoURI);
         isConnected = true;
         console.log("MongoDB Connected Successfully!");
+
+        // Safely drop legacy conflicting indexes if present in database
+        try {
+            await mongoose.connection.collection("users").dropIndex("telegramId_1");
+        } catch (e) {
+            // Index didn't exist or already dropped
+        }
     } catch (err) {
         console.warn("MongoDB connection notice:", err.message);
     }
@@ -24,6 +31,9 @@ const userSchema = new mongoose.Schema({
     gender: { type: String, enum: ["Male", "Female", "Unspecified"], default: "Unspecified" },
     country: { type: String, default: "Global" },
     tier: { type: String, enum: ["free", "premium", "vip"], default: "free" },
+    isVerified: { type: Boolean, default: false },
+    otpCode: { type: String, default: null },
+    otpExpires: { type: Date, default: null },
     createdAt: { type: Date, default: Date.now }
 });
 
