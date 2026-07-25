@@ -110,6 +110,21 @@ function setChatState(newState) {
         msgInput.disabled = true;
         sendBtn.disabled = true;
     }
+
+    if (typeof anime !== "undefined") {
+        anime({
+            targets: statusBadge,
+            scale: [0.88, 1],
+            duration: 350,
+            easing: "spring(1, 85, 10, 0)"
+        });
+        anime({
+            targets: actionBtn,
+            scale: [0.92, 1],
+            duration: 350,
+            easing: "spring(1, 85, 10, 0)"
+        });
+    }
 }
 
 function updateConnectedStatusText() {
@@ -222,6 +237,17 @@ function appendMessage(sender, text, time) {
     msgDiv.querySelector(".message-text").textContent = text;
     chatMessagesContainer.appendChild(msgDiv);
     scrollToBottom();
+
+    if (typeof anime !== "undefined") {
+        anime({
+            targets: msgDiv,
+            translateY: [15, 0],
+            scale: [0.95, 1],
+            opacity: [0, 1],
+            easing: "spring(1, 85, 12, 0)",
+            duration: 500
+        });
+    }
 }
 
 // Helper: Append system notice pill
@@ -233,6 +259,16 @@ function addSystemNotice(text) {
     noticeDiv.innerHTML = `<span>${text}</span>`;
     chatMessagesContainer.appendChild(noticeDiv);
     scrollToBottom();
+
+    if (typeof anime !== "undefined") {
+        anime({
+            targets: noticeDiv,
+            scale: [0.9, 1],
+            opacity: [0, 1],
+            easing: "spring(1, 90, 10, 0)",
+            duration: 450
+        });
+    }
 }
 
 function clearChatLog() {
@@ -251,6 +287,16 @@ function clearChatLog() {
             </div>
         </div>
     `;
+
+    if (typeof anime !== "undefined") {
+        anime({
+            targets: ".system-card",
+            scale: [0.92, 1],
+            opacity: [0, 1],
+            easing: "spring(1, 85, 10, 0)",
+            duration: 500
+        });
+    }
 }
 
 // Multi-location Typing Indicator (Header Status + Chat Log + Bottom Bar)
@@ -277,6 +323,16 @@ function showTypingIndicator() {
             <span class="dot"></span>
         `;
         chatMessagesContainer.appendChild(typingNoticeElement);
+
+        if (typeof anime !== "undefined") {
+            anime({
+                targets: typingNoticeElement,
+                translateY: [10, 0],
+                opacity: [0, 1],
+                easing: "easeOutQuad",
+                duration: 300
+            });
+        }
     }
     scrollToBottom();
 }

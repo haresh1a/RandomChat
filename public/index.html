@@ -56,6 +56,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link rel="stylesheet" href="css/style.css">
+    <!-- Anime.js Animation Engine -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
 </head>
 <body class="landing-body">
     <!-- Background glow effects -->
@@ -214,12 +216,86 @@
 
         let selectedGender = localStorage.getItem("user_gender") || "";
 
+        // --- Anime.js Hero Entrance Timeline ---
+        window.addEventListener("DOMContentLoaded", () => {
+            if (typeof anime !== "undefined") {
+                const tl = anime.timeline({
+                    easing: "spring(1, 80, 10, 0)"
+                });
+
+                tl.add({
+                    targets: ".landing-header",
+                    translateY: [-40, 0],
+                    opacity: [0, 1],
+                    duration: 800
+                })
+                .add({
+                    targets: ".hero-tag",
+                    translateY: [-20, 0],
+                    opacity: [0, 1],
+                    duration: 600
+                }, "-=500")
+                .add({
+                    targets: ".hero-content h1",
+                    translateY: [30, 0],
+                    opacity: [0, 1],
+                    duration: 700
+                }, "-=400")
+                .add({
+                    targets: ".hero-content p",
+                    translateY: [20, 0],
+                    opacity: [0, 1],
+                    duration: 600
+                }, "-=500")
+                .add({
+                    targets: ".feature-card",
+                    scale: [0.85, 1],
+                    translateY: [25, 0],
+                    opacity: [0, 1],
+                    delay: anime.stagger(120),
+                    duration: 700
+                }, "-=400")
+                .add({
+                    targets: ".cta-buttons .btn",
+                    scale: [0.9, 1],
+                    opacity: [0, 1],
+                    delay: anime.stagger(100),
+                    duration: 600
+                }, "-=400");
+            }
+        });
+
+        // --- Anime.js Modal Transitions ---
+        function animateModalIn(modalSelector, cardSelector) {
+            const modal = document.querySelector(modalSelector);
+            const card = document.querySelector(cardSelector);
+            modal.classList.add("active");
+            if (typeof anime !== "undefined" && card) {
+                anime({
+                    targets: card,
+                    scale: [0.8, 1],
+                    translateY: [30, 0],
+                    opacity: [0, 1],
+                    easing: "spring(1, 85, 12, 0)",
+                    duration: 600
+                });
+            }
+        }
+
         startFlowBtn.addEventListener("click", () => {
             if (localStorage.getItem("age_verified_18") === "true" && localStorage.getItem("user_gender")) {
                 window.location.href = "chat.html";
             } else {
-                // First open gender modal
-                genderModal.classList.add("active");
+                animateModalIn("#gender-modal", "#gender-modal .modal-card");
+                if (typeof anime !== "undefined") {
+                    anime({
+                        targets: ".gender-card-btn",
+                        translateY: [20, 0],
+                        opacity: [0, 1],
+                        delay: anime.stagger(100),
+                        easing: "easeOutQuad"
+                    });
+                }
             }
         });
 
@@ -227,10 +303,29 @@
             btn.addEventListener("click", () => {
                 selectedGender = btn.getAttribute("data-gender");
                 localStorage.setItem("user_gender", selectedGender);
-                
-                // Hide gender modal, show 18+ modal
-                genderModal.classList.remove("active");
-                ageModal.classList.add("active");
+
+                if (typeof anime !== "undefined") {
+                    anime({
+                        targets: btn,
+                        scale: [1, 0.92, 1],
+                        duration: 250,
+                        easing: "easeInOutQuad",
+                        complete: () => {
+                            genderModal.classList.remove("active");
+                            animateModalIn("#age-modal", "#age-modal .modal-card");
+                            anime({
+                                targets: "#age-modal .terms-box li",
+                                translateX: [-15, 0],
+                                opacity: [0, 1],
+                                delay: anime.stagger(70),
+                                easing: "easeOutQuad"
+                            });
+                        }
+                    });
+                } else {
+                    genderModal.classList.remove("active");
+                    ageModal.classList.add("active");
+                }
             });
         });
 
@@ -246,7 +341,7 @@
         declineAgeBtn.addEventListener("click", () => {
             ageModal.classList.remove("active");
             blockedModal.classList.remove("hidden");
-            blockedModal.classList.add("active");
+            animateModalIn("#blocked-modal", "#blocked-modal .modal-card");
         });
 
         retryAgeBtn.addEventListener("click", () => {

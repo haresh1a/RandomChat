@@ -85,6 +85,14 @@ body {
 .text-center { text-align: center; }
 .margin-top-20 { margin-top: 20px; }
 
+/* GPU Acceleration for Ultra-Smooth Mobile Animations */
+.btn, .modal-card, .feature-card, .message-bubble, .gender-card-btn {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+}
+
 /* Buttons */
 .btn {
     display: inline-flex;
