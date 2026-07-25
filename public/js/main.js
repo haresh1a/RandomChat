@@ -79,19 +79,31 @@ const rtcConfig = {
     iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
 };
 
+const voiceViewport = document.getElementById("voice-viewport");
+const voiceStatusText = document.getElementById("voice-status-text");
+const voicePartnerName = document.getElementById("voice-partner-name");
+const toggleVoiceMicBtn = document.getElementById("toggle-voice-mic-btn");
+
 // Request Camera & Microphone Access explicitly
 async function requestMediaPermissions() {
-    if (activeMode === "text") return;
+    if (activeMode === "text") {
+        if (videoViewport) videoViewport.classList.add("hidden");
+        if (voiceViewport) voiceViewport.classList.add("hidden");
+        return;
+    }
 
-    if (videoViewport) videoViewport.classList.remove("hidden");
+    if (activeMode === "voice") {
+        if (voiceViewport) voiceViewport.classList.remove("hidden");
+        if (videoViewport) videoViewport.classList.add("hidden");
+    } else if (activeMode === "video") {
+        if (videoViewport) videoViewport.classList.remove("hidden");
+        if (voiceViewport) voiceViewport.classList.add("hidden");
+    }
 
     if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
-        if (remoteStatusText) {
-            remoteStatusText.innerHTML = `
-                <p style="color: var(--warning);">⚠️ Camera & Mic require HTTPS.</p>
-                <a href="https://${window.location.host}${window.location.pathname}" class="btn btn-primary btn-sm margin-top-20">Switch to HTTPS 🔒</a>
-            `;
-        }
+        const msg = `<p style="color: var(--warning);">⚠️ Camera/Mic require HTTPS.</p><a href="https://${window.location.host}${window.location.pathname}" class="btn btn-primary btn-sm margin-top-20">Switch to HTTPS 🔒</a>`;
+        if (remoteStatusText) remoteStatusText.innerHTML = msg;
+        if (voiceStatusText) voiceStatusText.innerHTML = msg;
         return;
     }
 
@@ -106,27 +118,42 @@ async function requestMediaPermissions() {
             localVideo.play().catch(() => {});
         }
 
-        // Initialize AI Face Privacy Engine
+        // Initialize AI Face Privacy Engine for Video Mode
         if (activeMode === "video" && localVideo && localCanvas && FacePrivacyEngineClass) {
             privacyEngine = new FacePrivacyEngineClass(localVideo, localCanvas);
             privacyEngine.startProcessing();
         }
         if (remoteStatusText) remoteStatusText.textContent = "Waiting for partner video...";
+        if (voiceStatusText) voiceStatusText.textContent = "Live Audio Ready";
     } catch (err) {
         console.warn("Media access warning:", err.message);
-        if (remoteStatusText) {
-            remoteStatusText.innerHTML = `
-                <p>Camera/Microphone access required for ${activeMode.toUpperCase()} mode.</p>
-                <button id="enable-media-btn" class="btn btn-primary btn-sm margin-top-20">Allow Cam & Mic</button>
-            `;
-            const enableBtn = document.getElementById("enable-media-btn");
-            if (enableBtn) enableBtn.addEventListener("click", () => requestMediaPermissions());
-        }
+        const retryHtml = `
+            <p>Microphone/Camera access required for ${activeMode.toUpperCase()} mode.</p>
+            <button id="enable-media-btn" class="btn btn-primary btn-sm margin-top-20">Allow Mic / Cam</button>
+        `;
+        if (remoteStatusText) remoteStatusText.innerHTML = retryHtml;
+        if (voiceStatusText) voiceStatusText.innerHTML = retryHtml;
+
+        const enableBtn = document.getElementById("enable-media-btn");
+        if (enableBtn) enableBtn.addEventListener("click", () => requestMediaPermissions());
     }
 }
 
 // Request media permissions on load
 requestMediaPermissions();
+
+if (toggleVoiceMicBtn) {
+    toggleVoiceMicBtn.addEventListener("click", () => {
+        if (localStream) {
+            const audioTrack = localStream.getAudioTracks()[0];
+            if (audioTrack) {
+                isMicActive = !isMicActive;
+                audioTrack.enabled = isMicActive;
+                toggleVoiceMicBtn.classList.toggle("active", isMicActive);
+            }
+        }
+    });
+}
 
 // Join random pairing pool upon socket connection
 socket.on("connect", () => {

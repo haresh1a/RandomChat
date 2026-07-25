@@ -99,7 +99,24 @@
 
         <!-- Main Chat & Video Area -->
         <main class="chat-viewport">
-            <!-- WebRTC Video Viewport (Hidden in Text mode) -->
+            <!-- Voice Call Viewport (Only shown in Voice Mode) -->
+            <div id="voice-viewport" class="voice-container hidden">
+                <div class="voice-card">
+                    <div class="voice-avatar-wrapper">
+                        <div class="voice-avatar-glow"></div>
+                        <i class="fa-solid fa-microphone-lines voice-icon"></i>
+                    </div>
+                    <h3 id="voice-partner-name">Random Voice Call</h3>
+                    <p id="voice-status-text">Connecting audio...</p>
+                    <div class="voice-controls">
+                        <button id="toggle-voice-mic-btn" class="btn-tool active" title="Mute/Unmute Mic">
+                            <i class="fa-solid fa-microphone"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WebRTC Video Viewport (Only shown in Video Mode) -->
             <div id="video-viewport" class="video-container hidden">
                 <div class="remote-video-wrapper">
                     <video id="remote-video" autoplay playsinline></video>
