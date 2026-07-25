@@ -56,7 +56,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link rel="stylesheet" href="css/style.css">
-    <!-- Anime.js Animation Engine -->
+    <!-- MediaPipe AI Face Detection CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
 </head>
 <body class="landing-body">
@@ -70,9 +71,17 @@
                 <i class="fa-solid fa-comments logo-icon"></i>
                 <span>Random<span class="highlight">Connect</span></span>
             </div>
-            <div class="header-actions" style="display: flex; align-items: center; gap: 12px;">
-                <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-telegram" title="Chat on Telegram">
-                    <i class="fa-brands fa-telegram"></i> <span>Telegram Bot</span>
+            <div class="header-actions" style="display: flex; align-items: center; gap: 10px;">
+                <button id="pricing-btn" class="btn btn-secondary" title="View Subscription Plans">
+                    <i class="fa-solid fa-crown text-warning"></i> <span class="hide-mobile">Premium</span>
+                </button>
+                <div id="auth-header-container">
+                    <button id="open-auth-btn" class="btn btn-secondary">
+                        <i class="fa-solid fa-user"></i> <span id="auth-btn-text">Sign In</span>
+                    </button>
+                </div>
+                <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-telegram hide-mobile" title="Chat on Telegram">
+                    <i class="fa-brands fa-telegram"></i> <span>Bot</span>
                 </a>
                 <div class="online-badge">
                     <span class="pulse-dot"></span>
@@ -83,31 +92,47 @@
 
         <main class="landing-main">
             <div class="hero-content">
-                <span class="hero-tag"><i class="fa-solid fa-earth-americas"></i> Meet Strangers Worldwide</span>
-                <h1>Instant 1-on-1 Random Chat with People Anywhere</h1>
-                <p>No registration, no room selection. Select your gender, verify 18+, get paired instantly with a stranger, and make new friends globally.</p>
+                <span class="hero-tag"><i class="fa-solid fa-earth-americas"></i> Instant 1-on-1 Text, Voice & Video</span>
+                <h1>Random Video, Voice & Text Chat with People Anywhere</h1>
+                <p>No registration required for guests. Select chat mode, toggle AI privacy face blur, and connect instantly with strangers globally.</p>
+
+                <!-- Mode Selector Cards -->
+                <div class="mode-selector-grid">
+                    <button class="mode-card-btn active" data-mode="text">
+                        <i class="fa-solid fa-comment-dots mode-icon"></i>
+                        <span>Text Chat</span>
+                    </button>
+                    <button class="mode-card-btn" data-mode="voice">
+                        <i class="fa-solid fa-phone mode-icon"></i>
+                        <span>Voice Call</span>
+                    </button>
+                    <button class="mode-card-btn" data-mode="video">
+                        <i class="fa-solid fa-video mode-icon"></i>
+                        <span>Video Call</span>
+                    </button>
+                </div>
 
                 <div class="features-grid">
                     <div class="feature-card">
-                        <i class="fa-solid fa-bolt feature-icon"></i>
-                        <h3>Instant Matching</h3>
-                        <p>Automatically pairs you with waiting users in seconds.</p>
+                        <i class="fa-solid fa-video feature-icon"></i>
+                        <h3>WebRTC Video & Voice</h3>
+                        <p>High quality HD video and crisp voice calls directly in browser.</p>
                     </div>
                     <div class="feature-card">
                         <i class="fa-solid fa-user-shield feature-icon"></i>
-                        <h3>100% Anonymous</h3>
-                        <p>No account required. Chat safely with complete privacy.</p>
+                        <h3>AI Face Blur Privacy</h3>
+                        <p>Silent AI detector automatically blurs your face until you unblur.</p>
                     </div>
                     <div class="feature-card">
-                        <i class="fa-brands fa-telegram feature-icon"></i>
-                        <h3>Telegram Bot</h3>
-                        <p>Also available on Telegram! Chat directly on mobile & desktop.</p>
+                        <i class="fa-solid fa-user-group feature-icon"></i>
+                        <h3>Make Friends & Chat</h3>
+                        <p>Add strangers as friends to chat, call, or video call anytime.</p>
                     </div>
                 </div>
 
                 <div class="cta-buttons" style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-top: 10px;">
                     <button id="start-chat-flow-btn" class="btn btn-primary btn-large">
-                        <i class="fa-solid fa-play"></i> Start Web Chat
+                        <i class="fa-solid fa-play"></i> Start Random Matching
                     </button>
                     <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-telegram btn-large">
                         <i class="fa-brands fa-telegram"></i> Open Telegram Bot
@@ -192,6 +217,103 @@
             <p>Sorry, you must be 18 years or older to use RandomConnect.</p>
             <div class="modal-footer justify-center">
                 <button id="retry-age-btn" class="btn btn-secondary">Back to Landing</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal (Sign In / Sign Up) -->
+    <div id="auth-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-icon-wrapper primary">
+                    <i class="fa-solid fa-user-lock"></i>
+                </div>
+                <h2 id="auth-modal-title">Sign In to RandomConnect</h2>
+                <p class="modal-subtitle">Unlock Friends list, Match History, and Premium Filters.</p>
+            </div>
+            <form id="auth-form" class="modal-body">
+                <div id="auth-error-msg" class="alert-danger hidden"></div>
+                
+                <div id="username-group" class="input-group hidden">
+                    <label>Username</label>
+                    <input type="text" id="auth-username" placeholder="Choose a username" autocomplete="off" />
+                </div>
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <input type="email" id="auth-email" placeholder="name@example.com" required />
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="auth-password" placeholder="••••••••" required />
+                </div>
+
+                <div class="modal-footer justify-between margin-top-20">
+                    <button type="button" id="close-auth-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" id="auth-submit-btn" class="btn btn-primary">Sign In</button>
+                </div>
+                <p class="text-center margin-top-20 text-muted">
+                    <span id="auth-toggle-text">Don't have an account?</span>
+                    <a href="#" id="auth-toggle-btn" style="color: var(--primary); font-weight: 600;">Sign Up</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Subscription Pricing Modal -->
+    <div id="pricing-modal" class="modal-overlay hidden">
+        <div class="modal-card modal-card-large">
+            <div class="modal-header text-center">
+                <div class="modal-icon-wrapper primary">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+                <h2>Upgrade to Premium</h2>
+                <p class="modal-subtitle">Unlock Gender & Location Filters, Match History, and Priority Queue.</p>
+            </div>
+            
+            <div class="pricing-grid">
+                <!-- Free Plan -->
+                <div class="pricing-card">
+                    <h3>Free Plan</h3>
+                    <div class="price">$0 <span>/ forever</span></div>
+                    <ul>
+                        <li><i class="fa-solid fa-check text-success"></i> Text, Voice & Video Chat</li>
+                        <li><i class="fa-solid fa-check text-success"></i> AI Face Blur Privacy</li>
+                        <li><i class="fa-solid fa-check text-success"></i> 100% Anonymous</li>
+                        <li><i class="fa-solid fa-xmark text-danger"></i> Gender / Country Filters</li>
+                    </ul>
+                    <button class="btn btn-secondary full-width" onclick="document.getElementById('pricing-modal').classList.remove('active', 'hidden')">Current Plan</button>
+                </div>
+
+                <!-- Premium Plan -->
+                <div class="pricing-card featured">
+                    <div class="badge-featured">POPULAR</div>
+                    <h3>Premium Plan</h3>
+                    <div class="price">$1.99 <span>/ month (or 99 ⭐)</span></div>
+                    <ul>
+                        <li><i class="fa-solid fa-check text-success"></i> All Free Features</li>
+                        <li><i class="fa-solid fa-check text-success"></i> <b>Gender Filter (Male/Female)</b></li>
+                        <li><i class="fa-solid fa-check text-success"></i> <b>Match History Log</b></li>
+                        <li><i class="fa-solid fa-check text-success"></i> <b>Add Unlimited Friends</b></li>
+                    </ul>
+                    <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-primary full-width">Upgrade via Bot</a>
+                </div>
+
+                <!-- VIP Plan -->
+                <div class="pricing-card">
+                    <h3>VIP Plan</h3>
+                    <div class="price">$4.99 <span>/ month (or 249 ⭐)</span></div>
+                    <ul>
+                        <li><i class="fa-solid fa-check text-success"></i> All Premium Features</li>
+                        <li><i class="fa-solid fa-check text-success"></i> <b>Country / Region Filter</b></li>
+                        <li><i class="fa-solid fa-check text-success"></i> <b>Priority VIP Fast Matching</b></li>
+                        <li><i class="fa-solid fa-check text-success"></i> <b>Direct Friend Video Calls</b></li>
+                    </ul>
+                    <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-telegram full-width">Get VIP Status</a>
+                </div>
+            </div>
+
+            <div class="modal-footer justify-center margin-top-20">
+                <button id="close-pricing-btn" class="btn btn-secondary">Close</button>
             </div>
         </div>
     </div>

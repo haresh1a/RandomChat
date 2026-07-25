@@ -1,14 +1,19 @@
+import { FacePrivacyEngine } from "./face-blur.js";
+
 // Check 18+ Verification & Gender selection
 const isVerified = localStorage.getItem("age_verified_18") === "true";
 const userGender = localStorage.getItem("user_gender") || "Unspecified";
+const activeMode = localStorage.getItem("chat_mode") || "text";
 
 if (!isVerified || !userGender) {
-    window.location.href = "index.html";
+    if (window.location.pathname.includes("chat.html")) {
+        window.location.href = "index.html";
+    }
 }
 
 const socket = io();
 
-// DOM elements
+// DOM Elements
 const chatMessagesContainer = document.getElementById("chat-messages");
 const msgInput = document.getElementById("msg-input");
 const chatForm = document.getElementById("chat-form");
@@ -20,17 +25,90 @@ const statusText = document.getElementById("status-text");
 const onlineCounter = document.getElementById("online-counter-chat");
 const typingIndicatorBar = document.getElementById("typing-indicator");
 
-// State tracking
+// WebRTC & Privacy Elements
+const videoViewport = document.getElementById("video-viewport");
+const remoteVideo = document.getElementById("remote-video");
+const localVideo = document.getElementById("local-video");
+const localCanvas = document.getElementById("local-canvas");
+const videoPlaceholder = document.getElementById("video-placeholder");
+const remoteStatusText = document.getElementById("remote-status-text");
+const toggleMicBtn = document.getElementById("toggle-mic-btn");
+const toggleCamBtn = document.getElementById("toggle-cam-btn");
+const toggleBlurBtn = document.getElementById("toggle-blur-btn");
+const blurBtnText = document.getElementById("blur-btn-text");
+const blurBadge = document.getElementById("blur-badge");
+
+// Friends & Auth Elements
+const addFriendBtn = document.getElementById("add-friend-btn");
+const openFriendsBtn = document.getElementById("open-friends-btn");
+const closeFriendsBtn = document.getElementById("close-friends-btn");
+const friendsDrawer = document.getElementById("friends-drawer");
+const friendsList = document.getElementById("friends-list");
+const openHistoryBtn = document.getElementById("open-history-btn");
+const closeHistoryBtn = document.getElementById("close-history-btn");
+const historyDrawer = document.getElementById("history-drawer");
+const historyList = document.getElementById("history-list");
+const friendRequestToast = document.getElementById("friend-request-toast");
+const toastUsername = document.getElementById("toast-username");
+const acceptFriendBtn = document.getElementById("accept-friend-btn");
+const declineFriendBtn = document.getElementById("decline-friend-btn");
+
+// State Tracking
 let currentState = "WAITING"; // WAITING | CONNECTED | DISCONNECTED
 let reallyConfirmState = false;
 let reallyTimer = null;
 let typingTimeout = null;
 let activePartnerGender = "";
-let typingNoticeElement = null;
+let activePartnerUserId = null;
+let pendingFriendRequesterId = null;
+
+// WebRTC State
+let peerConnection = null;
+let localStream = null;
+let privacyEngine = null;
+let isMicActive = true;
+let isCamActive = true;
+
+const rtcConfig = {
+    iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+};
+
+// Auto-start WebRTC Media if Mode is Voice or Video
+async function initLocalMedia() {
+    if (activeMode === "text") return;
+
+    if (videoViewport) videoViewport.classList.remove("hidden");
+
+    try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+            video: activeMode === "video",
+            audio: true
+        });
+
+        if (localVideo) localVideo.srcObject = localStream;
+
+        // Initialize AI Face Blur Canvas Engine for Video Mode
+        if (activeMode === "video" && localVideo && localCanvas) {
+            privacyEngine = new FacePrivacyEngine(localVideo, localCanvas);
+            privacyEngine.startProcessing();
+        }
+    } catch (err) {
+        console.warn("Media permission error:", err.message);
+        if (remoteStatusText) remoteStatusText.textContent = "Camera/Mic permission required.";
+    }
+}
+
+initLocalMedia();
 
 // Join random pairing pool upon connect
 socket.on("connect", () => {
-    socket.emit("find-partner", { username: "Stranger", gender: userGender });
+    const token = localStorage.getItem("auth_token");
+    socket.emit("find-partner", {
+        username: "Stranger",
+        gender: userGender,
+        mode: activeMode,
+        token
+    });
 });
 
 // Update online counter
@@ -43,22 +121,36 @@ socket.on("online-count", (count) => {
 // State: Waiting for a match
 socket.on("waiting", () => {
     setChatState("WAITING");
-    addSystemNotice("Looking for someone you can chat with...");
+    addSystemNotice(`Looking for someone in ${activeMode.toUpperCase()} mode...`);
+    closePeerConnection();
 });
 
 // State: Matched with a stranger
-socket.on("matched", ({ partnerName, partnerGender }) => {
+socket.on("matched", async ({ partnerName, partnerGender, mode, partnerUserId, isInitiator }) => {
     activePartnerGender = partnerGender || "Unspecified";
+    activePartnerUserId = partnerUserId;
+
     const genderTag = activePartnerGender === "Male" ? " (Male ♂)" : activePartnerGender === "Female" ? " (Female ♀)" : "";
     
     setChatState("CONNECTED");
-    addSystemNotice(`You are now chatting with a random stranger${genderTag}. Say Hi!`);
+    addSystemNotice(`You are now chatting with ${partnerName}${genderTag} in ${mode.toUpperCase()} mode. Say Hi!`);
+
+    if (addFriendBtn && localStorage.getItem("auth_token") && partnerUserId) {
+        addFriendBtn.classList.remove("hidden");
+    }
+
+    // Initialize WebRTC P2P Call if Voice or Video Mode
+    if (mode === "voice" || mode === "video") {
+        await setupWebRTC(isInitiator);
+    }
 });
 
 // Partner left
 socket.on("partner-left", () => {
     setChatState("DISCONNECTED");
     addSystemNotice("Stranger has disconnected.");
+    closePeerConnection();
+    if (addFriendBtn) addFriendBtn.classList.add("hidden");
 });
 
 // Received chat message
@@ -68,17 +160,115 @@ socket.on("chat-message", (msg) => {
 });
 
 // Partner typing events
-socket.on("partner-typing", () => {
-    console.log("[SOCKET] Partner is typing...");
-    showTypingIndicator();
+socket.on("partner-typing", () => showTypingIndicator());
+socket.on("partner-stop-typing", () => hideTypingIndicator());
+
+// --- WebSockets WebRTC Signaling ---
+socket.on("webrtc-offer", async ({ offer }) => {
+    if (!peerConnection) await setupWebRTC(false);
+    try {
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+        const answer = await peerConnection.createAnswer();
+        await peerConnection.setLocalDescription(answer);
+        socket.emit("webrtc-answer", { answer });
+    } catch (e) {
+        console.error("WebRTC Offer error:", e);
+    }
 });
 
-socket.on("partner-stop-typing", () => {
-    console.log("[SOCKET] Partner stopped typing.");
-    hideTypingIndicator();
+socket.on("webrtc-answer", async ({ answer }) => {
+    if (peerConnection) {
+        try {
+            await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+        } catch (e) {
+            console.error("WebRTC Answer error:", e);
+        }
+    }
 });
 
-// Set state handler
+socket.on("webrtc-ice-candidate", async ({ candidate }) => {
+    if (peerConnection && candidate) {
+        try {
+            await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+        } catch (e) {}
+    }
+});
+
+// --- Friends Socket Events ---
+socket.on("friend-request-received", ({ fromUserId, fromUsername }) => {
+    pendingFriendRequesterId = fromUserId;
+    if (toastUsername) toastUsername.textContent = fromUsername || "Stranger";
+    if (friendRequestToast) {
+        friendRequestToast.classList.remove("hidden");
+        if (typeof anime !== "undefined") {
+            anime({
+                targets: friendRequestToast,
+                translateY: [40, 0],
+                opacity: [0, 1],
+                easing: "spring(1, 85, 12, 0)",
+                duration: 400
+            });
+        }
+    }
+});
+
+socket.on("friend-request-sent", () => {
+    addSystemNotice("✅ Friend request sent!");
+});
+
+socket.on("friend-request-accepted", () => {
+    addSystemNotice("🎉 Friend request accepted! You are now friends.");
+    fetchFriends();
+});
+
+// WebRTC PeerConnection Setup
+async function setupWebRTC(isInitiator) {
+    closePeerConnection();
+    peerConnection = new RTCPeerConnection(rtcConfig);
+
+    // Send local tracks
+    if (localStream) {
+        localStream.getTracks().forEach((track) => {
+            peerConnection.addTrack(track, localStream);
+        });
+    }
+
+    // Receive remote tracks
+    peerConnection.ontrack = (event) => {
+        if (remoteVideo && event.streams[0]) {
+            remoteVideo.srcObject = event.streams[0];
+            if (videoPlaceholder) videoPlaceholder.classList.add("hidden");
+        }
+    };
+
+    // ICE Candidates
+    peerConnection.onicecandidate = (event) => {
+        if (event.candidate) {
+            socket.emit("webrtc-ice-candidate", { candidate: event.candidate });
+        }
+    };
+
+    if (isInitiator) {
+        try {
+            const offer = await peerConnection.createOffer();
+            await peerConnection.setLocalDescription(offer);
+            socket.emit("webrtc-offer", { offer });
+        } catch (e) {
+            console.error("Create Offer error:", e);
+        }
+    }
+}
+
+function closePeerConnection() {
+    if (peerConnection) {
+        peerConnection.close();
+        peerConnection = null;
+    }
+    if (remoteVideo) remoteVideo.srcObject = null;
+    if (videoPlaceholder) videoPlaceholder.classList.remove("hidden");
+}
+
+// UI State handler
 function setChatState(newState) {
     currentState = newState;
     resetReallyConfirm();
@@ -134,30 +324,24 @@ function updateConnectedStatusText() {
 }
 
 // Action Button Click Handler (Omegle style)
-actionBtn.addEventListener("click", () => {
-    handleActionClick();
-});
+actionBtn.addEventListener("click", () => handleActionClick());
 
 function handleActionClick() {
     if (currentState === "CONNECTED") {
         if (!reallyConfirmState) {
-            // First click -> ask "Really?"
             reallyConfirmState = true;
             actionBtn.className = "btn btn-action confirm-stop";
             actionBtnText.textContent = "Really?";
-            reallyTimer = setTimeout(() => {
-                resetReallyConfirm();
-            }, 3000);
+            reallyTimer = setTimeout(() => resetReallyConfirm(), 3000);
         } else {
-            // Second click -> Next partner
             resetReallyConfirm();
             skipToNextPartner();
         }
     } else if (currentState === "DISCONNECTED") {
         skipToNextPartner();
     } else if (currentState === "WAITING") {
-        // Allow re-search if waiting stuck
-        socket.emit("next-partner", { gender: userGender });
+        const token = localStorage.getItem("auth_token");
+        socket.emit("next-partner", { gender: userGender, mode: activeMode, token });
     }
 }
 
@@ -172,7 +356,9 @@ function resetReallyConfirm() {
 
 function skipToNextPartner() {
     clearChatLog();
-    socket.emit("next-partner", { gender: userGender });
+    closePeerConnection();
+    const token = localStorage.getItem("auth_token");
+    socket.emit("next-partner", { gender: userGender, mode: activeMode, token });
 }
 
 // Keyboard shortcuts (Esc for Stop/Next)
@@ -182,6 +368,156 @@ document.addEventListener("keydown", (e) => {
         handleActionClick();
     }
 });
+
+// Privacy Toolbar Controls
+if (toggleMicBtn) {
+    toggleMicBtn.addEventListener("click", () => {
+        if (localStream) {
+            const audioTrack = localStream.getAudioTracks()[0];
+            if (audioTrack) {
+                isMicActive = !isMicActive;
+                audioTrack.enabled = isMicActive;
+                toggleMicBtn.classList.toggle("active", isMicActive);
+            }
+        }
+    });
+}
+
+if (toggleCamBtn) {
+    toggleCamBtn.addEventListener("click", () => {
+        if (localStream) {
+            const videoTrack = localStream.getVideoTracks()[0];
+            if (videoTrack) {
+                isCamActive = !isCamActive;
+                videoTrack.enabled = isCamActive;
+                toggleCamBtn.classList.toggle("active", isCamActive);
+            }
+        }
+    });
+}
+
+if (toggleBlurBtn) {
+    toggleBlurBtn.addEventListener("click", () => {
+        if (privacyEngine) {
+            const active = privacyEngine.toggleBlur();
+            toggleBlurBtn.classList.toggle("blur-active", active);
+            if (blurBtnText) blurBtnText.textContent = active ? "Unblur Face" : "Blur Face";
+            if (blurBadge) blurBadge.textContent = active ? "AI Blur Active" : "Clear Stream";
+        }
+    });
+}
+
+// Add Friend Button
+if (addFriendBtn) {
+    addFriendBtn.addEventListener("click", () => {
+        const token = localStorage.getItem("auth_token");
+        if (token) {
+            socket.emit("send-friend-request", { token });
+        }
+    });
+}
+
+if (acceptFriendBtn) {
+    acceptFriendBtn.addEventListener("click", () => {
+        const token = localStorage.getItem("auth_token");
+        if (token && pendingFriendRequesterId) {
+            socket.emit("respond-friend-request", { fromUserId: pendingFriendRequesterId, accept: true, token });
+            if (friendRequestToast) friendRequestToast.classList.add("hidden");
+        }
+    });
+}
+
+if (declineFriendBtn) {
+    declineFriendBtn.addEventListener("click", () => {
+        const token = localStorage.getItem("auth_token");
+        if (token && pendingFriendRequesterId) {
+            socket.emit("respond-friend-request", { fromUserId: pendingFriendRequesterId, accept: false, token });
+            if (friendRequestToast) friendRequestToast.classList.add("hidden");
+        }
+    });
+}
+
+// Drawers Handling
+if (openFriendsBtn && friendsDrawer) {
+    openFriendsBtn.addEventListener("click", () => {
+        friendsDrawer.classList.remove("hidden");
+        friendsDrawer.classList.add("active");
+        fetchFriends();
+    });
+}
+
+if (closeFriendsBtn && friendsDrawer) {
+    closeFriendsBtn.addEventListener("click", () => {
+        friendsDrawer.classList.remove("active");
+        friendsDrawer.classList.add("hidden");
+    });
+}
+
+if (openHistoryBtn && historyDrawer) {
+    openHistoryBtn.addEventListener("click", () => {
+        historyDrawer.classList.remove("hidden");
+        historyDrawer.classList.add("active");
+        fetchHistory();
+    });
+}
+
+if (closeHistoryBtn && historyDrawer) {
+    closeHistoryBtn.addEventListener("click", () => {
+        historyDrawer.classList.remove("active");
+        historyDrawer.classList.add("hidden");
+    });
+}
+
+async function fetchFriends() {
+    const token = localStorage.getItem("auth_token");
+    if (!token || !friendsList) return;
+
+    try {
+        const res = await fetch("/api/friends", {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (data.friends && data.friends.length > 0) {
+            friendsList.innerHTML = data.friends.map(f => `
+                <div class="friend-item">
+                    <div class="friend-info">
+                        <i class="fa-solid fa-user-circle"></i>
+                        <span>${f.username} (${f.gender})</span>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="alert('Direct chat coming soon!')">Chat</button>
+                </div>
+            `).join("");
+        } else {
+            friendsList.innerHTML = `<p class="text-muted text-center padding-20">No friends added yet. Add strangers during chat!</p>`;
+        }
+    } catch (err) {
+        console.error("Fetch friends error:", err);
+    }
+}
+
+async function fetchHistory() {
+    const token = localStorage.getItem("auth_token");
+    if (!token || !historyList) return;
+
+    try {
+        const res = await fetch("/api/user/history", {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (data.history && data.history.length > 0) {
+            historyList.innerHTML = data.history.map(h => `
+                <div class="history-item">
+                    <span>${h.mode.toUpperCase()} Match (${h.partnerGender})</span>
+                    <span class="text-muted">${new Date(h.createdAt).toLocaleDateString()}</span>
+                </div>
+            `).join("");
+        } else {
+            historyList.innerHTML = `<p class="text-muted text-center padding-20">No match history saved yet.</p>`;
+        }
+    } catch (err) {
+        console.error("Fetch history error:", err);
+    }
+}
 
 // Handle message sending
 chatForm.addEventListener("submit", (e) => {
@@ -201,11 +537,8 @@ msgInput.addEventListener("input", () => {
 
     if (msgInput.value.length > 0) {
         socket.emit("typing");
-
         if (typingTimeout) clearTimeout(typingTimeout);
-        typingTimeout = setTimeout(() => {
-            emitStopTyping();
-        }, 2500);
+        typingTimeout = setTimeout(() => emitStopTyping(), 2500);
     } else {
         emitStopTyping();
     }
@@ -224,7 +557,6 @@ function appendMessage(sender, text, time) {
     const isYou = sender === "You";
 
     msgDiv.className = `message-bubble ${isYou ? "you" : "stranger"}`;
-
     msgDiv.innerHTML = `
         <div class="message-meta">
             <span class="sender-name">${sender}</span>
@@ -233,7 +565,6 @@ function appendMessage(sender, text, time) {
         <div class="message-text"></div>
     `;
 
-    // Safe text injection
     msgDiv.querySelector(".message-text").textContent = text;
     chatMessagesContainer.appendChild(msgDiv);
     scrollToBottom();
@@ -299,19 +630,14 @@ function clearChatLog() {
     }
 }
 
-// Multi-location Typing Indicator (Header Status + Chat Log + Bottom Bar)
 function showTypingIndicator() {
-    // 1. Update topbar status text
     if (statusText && currentState === "CONNECTED") {
         statusText.textContent = "Stranger is typing...";
     }
-
-    // 2. Unhide static typing bar above input
     if (typingIndicatorBar) {
         typingIndicatorBar.classList.remove("hidden");
     }
 
-    // 3. Render inline typing bubble inside chat messages list
     if (!typingNoticeElement) {
         typingNoticeElement = document.createElement("div");
         typingNoticeElement.id = "active-typing-notice";
@@ -338,17 +664,12 @@ function showTypingIndicator() {
 }
 
 function hideTypingIndicator() {
-    // Restore status text
     if (currentState === "CONNECTED") {
         updateConnectedStatusText();
     }
-
-    // Hide static bar
     if (typingIndicatorBar) {
         typingIndicatorBar.classList.add("hidden");
     }
-
-    // Remove inline bubble
     if (typingNoticeElement) {
         typingNoticeElement.remove();
         typingNoticeElement = null;

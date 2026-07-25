@@ -51,6 +51,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link rel="stylesheet" href="css/style.css">
+    <!-- MediaPipe AI Face Detection CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous"></script>
     <!-- Anime.js Animation Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
 </head>
@@ -75,10 +77,15 @@
             </div>
 
             <div class="topbar-right">
-                <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-telegram" title="Open Telegram Bot" style="padding: 6px 12px; font-size: 13px;">
-                    <i class="fa-brands fa-telegram"></i>
-                    <span class="hide-mobile">Bot</span>
-                </a>
+                <button id="add-friend-btn" class="btn btn-secondary hidden" title="Add Partner as Friend">
+                    <i class="fa-solid fa-user-plus text-success"></i> <span class="hide-mobile">Add Friend</span>
+                </button>
+                <button id="open-friends-btn" class="btn btn-secondary" title="Friends List">
+                    <i class="fa-solid fa-user-group"></i> <span class="hide-mobile">Friends</span>
+                </button>
+                <button id="open-history-btn" class="btn btn-secondary hide-mobile" title="Match History">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                </button>
                 <div class="online-badge-sm">
                     <span class="pulse-dot"></span>
                     <span id="online-counter-chat">0 Online</span>
@@ -90,8 +97,39 @@
             </div>
         </header>
 
-        <!-- Main Chat Area -->
+        <!-- Main Chat & Video Area -->
         <main class="chat-viewport">
+            <!-- WebRTC Video Viewport (Hidden in Text mode) -->
+            <div id="video-viewport" class="video-container hidden">
+                <div class="remote-video-wrapper">
+                    <video id="remote-video" autoplay playsinline></video>
+                    <div id="video-placeholder" class="video-placeholder">
+                        <i class="fa-solid fa-user-large"></i>
+                        <p id="remote-status-text">Connecting video...</p>
+                    </div>
+                </div>
+                <!-- Local Video Preview Canvas with AI Blur -->
+                <div class="local-video-wrapper">
+                    <canvas id="local-canvas"></canvas>
+                    <video id="local-video" autoplay playsinline muted class="hidden"></video>
+                    <span id="blur-badge" class="blur-status-badge">AI Blur Active</span>
+                </div>
+
+                <!-- Video Privacy Toolbar -->
+                <div class="video-toolbar">
+                    <button id="toggle-mic-btn" class="btn-tool active" title="Mute/Unmute Mic">
+                        <i class="fa-solid fa-microphone"></i>
+                    </button>
+                    <button id="toggle-cam-btn" class="btn-tool active" title="Turn Camera On/Off">
+                        <i class="fa-solid fa-video"></i>
+                    </button>
+                    <button id="toggle-blur-btn" class="btn-tool blur-active" title="Toggle AI Face Blur">
+                        <i class="fa-solid fa-droplet"></i>
+                        <span id="blur-btn-text">Unblur Face</span>
+                    </button>
+                </div>
+            </div>
+
             <div class="chat-messages-container" id="chat-messages">
                 <!-- Dynamic messages go here -->
                 <div class="system-card">
@@ -142,7 +180,46 @@
         </footer>
     </div>
 
+    <!-- Friends Drawer Overlay -->
+    <div id="friends-drawer" class="drawer-overlay hidden">
+        <div class="drawer-content">
+            <div class="drawer-header">
+                <h3><i class="fa-solid fa-user-group text-success"></i> My Friends</h3>
+                <button id="close-friends-btn" class="btn btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="friends-list" class="drawer-body">
+                <p class="text-muted text-center padding-20">Sign in to add strangers as friends and chat anytime.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Match History Drawer Overlay -->
+    <div id="history-drawer" class="drawer-overlay hidden">
+        <div class="drawer-content">
+            <div class="drawer-header">
+                <h3><i class="fa-solid fa-clock-rotate-left"></i> Match History</h3>
+                <button id="close-history-btn" class="btn btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="history-list" class="drawer-body">
+                <p class="text-muted text-center padding-20">Sign in to automatically save your match history.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Friend Request Toast Notification -->
+    <div id="friend-request-toast" class="toast-notification hidden">
+        <div class="toast-icon"><i class="fa-solid fa-user-plus"></i></div>
+        <div class="toast-text">
+            <h4 id="toast-username">Stranger</h4>
+            <p>wants to add you as a friend!</p>
+        </div>
+        <div class="toast-actions">
+            <button id="accept-friend-btn" class="btn btn-success btn-sm">Accept</button>
+            <button id="decline-friend-btn" class="btn btn-secondary btn-sm">Decline</button>
+        </div>
+    </div>
+
     <script src="/socket.io/socket.io.js"></script>
-    <script src="js/main.js"></script>
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>

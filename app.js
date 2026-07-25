@@ -4,6 +4,8 @@ import dotenv from "dotenv";
 import { Server } from "socket.io";
 import messageFormat from "./utils/messages.js";
 import * as userMethods from "./utils/users.js";
+import { connectDB, User, Friend, DirectMessage, MatchHistory } from "./utils/db.js";
+import { hashPassword, comparePassword, generateToken, verifyToken } from "./utils/auth.js";
 
 dotenv.config();
 
@@ -11,8 +13,14 @@ const app = Express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+// Body parser
+app.use(Express.json());
+
 // Trust reverse proxy (Azure, Cloudflare, InfinityFree)
 app.set("trust proxy", 1);
+
+// Connect MongoDB
+connectDB();
 
 // Automatic HTTP to HTTPS redirect for production traffic
 app.use((req, res, next) => {
@@ -24,6 +32,139 @@ app.use((req, res, next) => {
 
 // Static files directory
 app.use(Express.static("public"));
+
+// --- REST API ENDPOINTS ---
+
+// Register Endpoint
+app.post("/api/auth/register", async (req, res) => {
+    try {
+        const { username, email, password, gender } = req.body;
+        if (!username || !email || !password) {
+            return res.status(400).json({ error: "Username, email, and password are required." });
+        }
+
+        const existingUser = await User.findOne({ $or: [{ email }, { username }] });
+        if (existingUser) {
+            return res.status(400).json({ error: "Username or email already exists." });
+        }
+
+        const passwordHash = await hashPassword(password);
+        const user = await User.create({
+            username: username.trim(),
+            email: email.toLowerCase().trim(),
+            passwordHash,
+            gender: gender || "Unspecified"
+        });
+
+        const token = generateToken(user);
+        res.json({ token, user: { id: user._id, username: user.username, email: user.email, gender: user.gender, tier: user.tier } });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Login Endpoint
+app.post("/api/auth/login", async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        if (!email || !password) {
+            return res.status(400).json({ error: "Email and password are required." });
+        }
+
+        const user = await User.findOne({ email: email.toLowerCase().trim() });
+        if (!user) {
+            return res.status(400).json({ error: "Invalid email or password." });
+        }
+
+        const isMatch = await comparePassword(password, user.passwordHash);
+        if (!isMatch) {
+            return res.status(400).json({ error: "Invalid email or password." });
+        }
+
+        const token = generateToken(user);
+        res.json({ token, user: { id: user._id, username: user.username, email: user.email, gender: user.gender, tier: user.tier } });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Auth Profile Endpoint
+app.get("/api/auth/me", async (req, res) => {
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({ error: "Unauthorized" });
+        }
+
+        const token = authHeader.split(" ")[1];
+        const decoded = verifyToken(token);
+        if (!decoded) {
+            return res.status(401).json({ error: "Invalid token" });
+        }
+
+        const user = await User.findById(decoded.id).select("-passwordHash");
+        if (!user) return res.status(404).json({ error: "User not found" });
+
+        res.json({ user });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Friends List Endpoint
+app.get("/api/friends", async (req, res) => {
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({ error: "Unauthorized" });
+        }
+
+        const token = authHeader.split(" ")[1];
+        const decoded = verifyToken(token);
+        if (!decoded) return res.status(401).json({ error: "Invalid token" });
+
+        const friends = await Friend.find({
+            $or: [{ requester: decoded.id }, { recipient: decoded.id }],
+            status: "accepted"
+        }).populate("requester recipient", "username gender tier");
+
+        const friendsList = friends.map(f => {
+            const friendObj = f.requester._id.toString() === decoded.id ? f.recipient : f.requester;
+            return {
+                id: friendObj._id,
+                username: friendObj.username,
+                gender: friendObj.gender,
+                tier: friendObj.tier
+            };
+        });
+
+        res.json({ friends: friendsList });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Match History Endpoint
+app.get("/api/user/history", async (req, res) => {
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({ error: "Unauthorized" });
+        }
+
+        const token = authHeader.split(" ")[1];
+        const decoded = verifyToken(token);
+        if (!decoded) return res.status(401).json({ error: "Invalid token" });
+
+        const history = await MatchHistory.find({ user: decoded.id }).sort({ createdAt: -1 }).limit(20);
+        res.json({ history });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// --- REALTIME MATCHING & SOCKET HANDLERS ---
 
 function broadcastOnlineCount() {
     io.emit("online-count", userMethods.getOnlineCount());
@@ -40,8 +181,28 @@ function attemptMatch() {
             socket1.join(room);
             socket2.join(room);
 
-            socket1.emit("matched", { partnerName: "Stranger", partnerGender: user2.gender });
-            socket2.emit("matched", { partnerName: "Stranger", partnerGender: user1.gender });
+            socket1.emit("matched", {
+                partnerName: user2.username || "Stranger",
+                partnerGender: user2.gender,
+                mode: user1.mode,
+                partnerUserId: user2.userId,
+                isInitiator: true
+            });
+            socket2.emit("matched", {
+                partnerName: user1.username || "Stranger",
+                partnerGender: user1.gender,
+                mode: user2.mode,
+                partnerUserId: user1.userId,
+                isInitiator: false
+            });
+
+            // Log match history for authenticated users
+            if (user1.userId) {
+                MatchHistory.create({ user: user1.userId, partnerGender: user2.gender, mode: user1.mode }).catch(() => {});
+            }
+            if (user2.userId) {
+                MatchHistory.create({ user: user2.userId, partnerGender: user1.gender, mode: user2.mode }).catch(() => {});
+            }
         }
     }
 }
@@ -51,11 +212,21 @@ io.on("connection", (socket) => {
     broadcastOnlineCount();
 
     // User starts searching for a partner
-    socket.on("find-partner", ({ username, gender }) => {
-        const name = username && username.trim() !== "" ? username.trim() : "Stranger";
-        const userGender = gender || "Unspecified";
+    socket.on("find-partner", ({ username, gender, mode, preferredGender, preferredCountry, token }) => {
+        let name = username && username.trim() !== "" ? username.trim() : "Stranger";
+        let userGender = gender || "Unspecified";
+        let userId = null;
 
-        userMethods.addUserConnection(socket.id, name, userGender);
+        if (token) {
+            const decoded = verifyToken(token);
+            if (decoded) {
+                userId = decoded.id;
+                name = decoded.username;
+                userGender = decoded.gender || userGender;
+            }
+        }
+
+        userMethods.addUserConnection(socket.id, name, userGender, userId);
         
         // End previous session if any
         const session = userMethods.endSession(socket.id);
@@ -64,9 +235,38 @@ io.on("connection", (socket) => {
             socket.leave(session.room);
         }
 
-        userMethods.addToQueue(socket.id, name, userGender);
+        userMethods.addToQueue(socket.id, name, userGender, mode || "text", preferredGender || "Any", preferredCountry || "Any", userId);
         socket.emit("waiting");
         attemptMatch();
+    });
+
+    // WebRTC Signaling Handlers
+    socket.on("webrtc-offer", ({ offer }) => {
+        const pair = userMethods.getPair(socket.id);
+        if (pair && pair.partnerId) {
+            io.to(pair.partnerId).emit("webrtc-offer", { offer });
+        }
+    });
+
+    socket.on("webrtc-answer", ({ answer }) => {
+        const pair = userMethods.getPair(socket.id);
+        if (pair && pair.partnerId) {
+            io.to(pair.partnerId).emit("webrtc-answer", { answer });
+        }
+    });
+
+    socket.on("webrtc-ice-candidate", ({ candidate }) => {
+        const pair = userMethods.getPair(socket.id);
+        if (pair && pair.partnerId) {
+            io.to(pair.partnerId).emit("webrtc-ice-candidate", { candidate });
+        }
+    });
+
+    socket.on("media-toggle", ({ audio, video }) => {
+        const pair = userMethods.getPair(socket.id);
+        if (pair && pair.partnerId) {
+            io.to(pair.partnerId).emit("partner-media-toggle", { audio, video });
+        }
     });
 
     // Chat message from user
@@ -76,12 +276,11 @@ io.on("connection", (socket) => {
             const formatted = messageFormat("You", msg);
             if (pair.partnerId) {
                 io.to(pair.partnerId).emit("chat-message", {
-                    sender: "Stranger",
+                    sender: pair.username || "Stranger",
                     text: msg,
                     time: formatted.time
                 });
             }
-            // Echo to sender as You
             socket.emit("chat-message", {
                 sender: "You",
                 text: msg,
@@ -90,33 +289,73 @@ io.on("connection", (socket) => {
         }
     });
 
-    // Guaranteed typing indicator delivery to partner
+    // Friend Request Events
+    socket.on("send-friend-request", async ({ token }) => {
+        if (!token) return;
+        const decoded = verifyToken(token);
+        if (!decoded) return;
+
+        const pair = userMethods.getPair(socket.id);
+        if (pair && pair.partnerId && pair.partnerUserId) {
+            try {
+                const existing = await Friend.findOne({
+                    $or: [
+                        { requester: decoded.id, recipient: pair.partnerUserId },
+                        { requester: pair.partnerUserId, recipient: decoded.id }
+                    ]
+                });
+                if (!existing) {
+                    await Friend.create({ requester: decoded.id, recipient: pair.partnerUserId, status: "pending" });
+                }
+                io.to(pair.partnerId).emit("friend-request-received", {
+                    fromUserId: decoded.id,
+                    fromUsername: decoded.username
+                });
+                socket.emit("friend-request-sent");
+            } catch (err) {
+                console.error("Friend request error:", err.message);
+            }
+        }
+    });
+
+    socket.on("respond-friend-request", async ({ fromUserId, accept, token }) => {
+        if (!token) return;
+        const decoded = verifyToken(token);
+        if (!decoded) return;
+
+        try {
+            if (accept) {
+                await Friend.findOneAndUpdate(
+                    { requester: fromUserId, recipient: decoded.id },
+                    { status: "accepted" }
+                );
+                socket.emit("friend-request-accepted");
+            } else {
+                await Friend.findOneAndDelete({ requester: fromUserId, recipient: decoded.id });
+                socket.emit("friend-request-declined");
+            }
+        } catch (err) {
+            console.error("Friend respond error:", err.message);
+        }
+    });
+
+    // Typing Events
     socket.on("typing", () => {
         const pair = userMethods.getPair(socket.id);
-        if (pair) {
-            if (pair.partnerId) {
-                io.to(pair.partnerId).emit("partner-typing");
-            }
-            if (pair.room) {
-                socket.to(pair.room).emit("partner-typing");
-            }
+        if (pair && pair.partnerId) {
+            io.to(pair.partnerId).emit("partner-typing");
         }
     });
 
     socket.on("stop-typing", () => {
         const pair = userMethods.getPair(socket.id);
-        if (pair) {
-            if (pair.partnerId) {
-                io.to(pair.partnerId).emit("partner-stop-typing");
-            }
-            if (pair.room) {
-                socket.to(pair.room).emit("partner-stop-typing");
-            }
+        if (pair && pair.partnerId) {
+            io.to(pair.partnerId).emit("partner-stop-typing");
         }
     });
 
-    // User wants to disconnect/skip to next
-    socket.on("next-partner", ({ gender } = {}) => {
+    // Skip to next partner
+    socket.on("next-partner", ({ gender, mode, preferredGender, preferredCountry, token } = {}) => {
         const session = userMethods.endSession(socket.id);
         if (session) {
             if (session.partnerId) {
@@ -127,8 +366,20 @@ io.on("connection", (socket) => {
             }
         }
         
-        const userGender = gender || "Unspecified";
-        userMethods.addToQueue(socket.id, "Stranger", userGender);
+        let userGender = gender || "Unspecified";
+        let userId = null;
+        let name = "Stranger";
+
+        if (token) {
+            const decoded = verifyToken(token);
+            if (decoded) {
+                userId = decoded.id;
+                name = decoded.username;
+                userGender = decoded.gender || userGender;
+            }
+        }
+
+        userMethods.addToQueue(socket.id, name, userGender, mode || "text", preferredGender || "Any", preferredCountry || "Any", userId);
         socket.emit("waiting");
         attemptMatch();
     });
@@ -136,10 +387,8 @@ io.on("connection", (socket) => {
     // Disconnect event
     socket.on("disconnect", () => {
         const session = userMethods.endSession(socket.id);
-        if (session) {
-            if (session.partnerId) {
-                io.to(session.partnerId).emit("partner-left");
-            }
+        if (session && session.partnerId) {
+            io.to(session.partnerId).emit("partner-left");
         }
         userMethods.removeUserConnection(socket.id);
         broadcastOnlineCount();
