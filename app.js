@@ -11,6 +11,17 @@ const app = Express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+// Trust reverse proxy (Azure, Cloudflare, InfinityFree)
+app.set("trust proxy", 1);
+
+// Automatic HTTP to HTTPS redirect for production traffic
+app.use((req, res, next) => {
+    if (req.headers["x-forwarded-proto"] && req.headers["x-forwarded-proto"] !== "https" && process.env.NODE_ENV === "production") {
+        return res.redirect(`https://${req.headers.host}${req.url}`);
+    }
+    next();
+});
+
 // Static files directory
 app.use(Express.static("public"));
 
