@@ -20,4 +20,4 @@ Allow: /
 User-agent: PerplexityBot
 Allow: /
 
-Sitemap: https://randomchat.xo.je/sitemap.xml
+Sitemap: https://random-chat.me/sitemap.xml
