@@ -85,9 +85,19 @@ async function requestMediaPermissions() {
 
     if (videoViewport) videoViewport.classList.remove("hidden");
 
+    if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+        if (remoteStatusText) {
+            remoteStatusText.innerHTML = `
+                <p style="color: var(--warning);">⚠️ Camera & Mic require HTTPS.</p>
+                <a href="https://${window.location.host}${window.location.pathname}" class="btn btn-primary btn-sm margin-top-20">Switch to HTTPS 🔒</a>
+            `;
+        }
+        return;
+    }
+
     try {
         localStream = await navigator.mediaDevices.getUserMedia({
-            video: activeMode === "video",
+            video: activeMode === "video" ? { width: { ideal: 640 }, height: { ideal: 480 } } : false,
             audio: true
         });
 
