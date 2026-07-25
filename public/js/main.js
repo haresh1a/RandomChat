@@ -100,8 +100,8 @@ async function requestMediaPermissions() {
         if (voiceViewport) voiceViewport.classList.add("hidden");
     }
 
-    if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
-        const msg = `<p style="color: var(--warning);">⚠️ Camera/Mic require HTTPS.</p><a href="https://${window.location.host}${window.location.pathname}" class="btn btn-primary btn-sm margin-top-20">Switch to HTTPS 🔒</a>`;
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1")) {
+        const msg = `<p style="color: var(--warning);">⚠️ Camera & Mic require HTTPS connection.</p><a href="https://${window.location.host}${window.location.pathname}" class="btn btn-primary btn-sm margin-top-20">Switch to HTTPS 🔒</a>`;
         if (remoteStatusText) remoteStatusText.innerHTML = msg;
         if (voiceStatusText) voiceStatusText.innerHTML = msg;
         return;
