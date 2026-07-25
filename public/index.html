@@ -115,7 +115,7 @@
                 <div class="features-grid">
                     <div class="feature-card">
                         <i class="fa-solid fa-video feature-icon"></i>
-                        <h3>WebRTC Video & Voice</h3>
+                        <h3>Voice & Video Calls</h3>
                         <p>High quality HD video and crisp voice calls directly in browser.</p>
                     </div>
                     <div class="feature-card">
@@ -276,39 +276,44 @@
                     <h3>Free Plan</h3>
                     <div class="price">$0 <span>/ forever</span></div>
                     <ul>
-                        <li><i class="fa-solid fa-check text-success"></i> Text, Voice & Video Chat</li>
+                        <li><i class="fa-solid fa-check text-success"></i> Unlimited Text Chat</li>
+                        <li><i class="fa-solid fa-check text-success"></i> <b>30 Voice Calls / Day Limit</b></li>
+                        <li><i class="fa-solid fa-check text-success"></i> <b>30 Video Calls / Day Limit</b></li>
                         <li><i class="fa-solid fa-check text-success"></i> AI Face Blur Privacy</li>
-                        <li><i class="fa-solid fa-check text-success"></i> 100% Anonymous</li>
                         <li><i class="fa-solid fa-xmark text-danger"></i> Gender / Country Filters</li>
                     </ul>
-                    <button class="btn btn-secondary full-width" onclick="document.getElementById('pricing-modal').classList.remove('active', 'hidden')">Current Plan</button>
+                    <button class="btn btn-secondary full-width" onclick="document.getElementById('pricing-modal').classList.remove('active')">Current Plan</button>
                 </div>
 
                 <!-- Premium Plan -->
                 <div class="pricing-card featured">
                     <div class="badge-featured">POPULAR</div>
                     <h3>Premium Plan</h3>
-                    <div class="price">$1.99 <span>/ month (or 99 ⭐)</span></div>
+                    <div class="price">$5 <span>/ week (Crypto / Stars)</span></div>
                     <ul>
-                        <li><i class="fa-solid fa-check text-success"></i> All Free Features</li>
-                        <li><i class="fa-solid fa-check text-success"></i> <b>Gender Filter (Male/Female)</b></li>
-                        <li><i class="fa-solid fa-check text-success"></i> <b>Match History Log</b></li>
+                        <li><i class="fa-solid fa-check text-success"></i> <b>Unlimited Voice & Video Calls</b></li>
+                        <li><i class="fa-solid fa-check text-success"></i> <b>Gender Filter (Male ♂ / Female ♀)</b></li>
+                        <li><i class="fa-solid fa-check text-success"></i> <b>Match & Chat History Log</b></li>
                         <li><i class="fa-solid fa-check text-success"></i> <b>Add Unlimited Friends</b></li>
                     </ul>
-                    <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-primary full-width">Upgrade via Bot</a>
+                    <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-primary full-width">
+                        <i class="fa-brands fa-bitcoin"></i> Pay with Crypto / Bot
+                    </a>
                 </div>
 
                 <!-- VIP Plan -->
                 <div class="pricing-card">
                     <h3>VIP Plan</h3>
-                    <div class="price">$4.99 <span>/ month (or 249 ⭐)</span></div>
+                    <div class="price">$15 <span>/ month (Crypto / Stars)</span></div>
                     <ul>
                         <li><i class="fa-solid fa-check text-success"></i> All Premium Features</li>
                         <li><i class="fa-solid fa-check text-success"></i> <b>Country / Region Filter</b></li>
-                        <li><i class="fa-solid fa-check text-success"></i> <b>Priority VIP Fast Matching</b></li>
+                        <li><i class="fa-solid fa-check text-success"></i> <b>Priority Fast Matching</b></li>
                         <li><i class="fa-solid fa-check text-success"></i> <b>Direct Friend Video Calls</b></li>
                     </ul>
-                    <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-telegram full-width">Get VIP Status</a>
+                    <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-telegram full-width">
+                        <i class="fa-solid fa-wallet"></i> Pay with Crypto / Bot
+                    </a>
                 </div>
             </div>
 
@@ -330,68 +335,56 @@
         const genderModal = document.getElementById("gender-modal");
         const ageModal = document.getElementById("age-modal");
         const blockedModal = document.getElementById("blocked-modal");
+        const authModal = document.getElementById("auth-modal");
+        const pricingModal = document.getElementById("pricing-modal");
+
         const cancelGenderBtn = document.getElementById("cancel-gender-btn");
         const acceptAgeBtn = document.getElementById("accept-age-btn");
         const declineAgeBtn = document.getElementById("decline-age-btn");
         const retryAgeBtn = document.getElementById("retry-age-btn");
         const genderBtns = document.querySelectorAll(".gender-card-btn");
+        const modeBtns = document.querySelectorAll(".mode-card-btn");
 
+        // Auth & Pricing Buttons
+        const openAuthBtn = document.getElementById("open-auth-btn");
+        const closeAuthBtn = document.getElementById("close-auth-btn");
+        const pricingBtn = document.getElementById("pricing-btn");
+        const closePricingBtn = document.getElementById("close-pricing-btn");
+        const authForm = document.getElementById("auth-form");
+        const authToggleBtn = document.getElementById("auth-toggle-btn");
+        const usernameGroup = document.getElementById("username-group");
+        const authModalTitle = document.getElementById("auth-modal-title");
+        const authSubmitBtn = document.getElementById("auth-submit-btn");
+        const authToggleText = document.getElementById("auth-toggle-text");
+        const authErrorMsg = document.getElementById("auth-error-msg");
+        const authBtnText = document.getElementById("auth-btn-text");
+
+        let isSignUpMode = false;
         let selectedGender = localStorage.getItem("user_gender") || "";
+        let selectedMode = localStorage.getItem("chat_mode") || "text";
 
-        // --- Anime.js Fast Responsive Hero Entrance Timeline (0 to 0.5s) ---
-        window.addEventListener("DOMContentLoaded", () => {
-            if (typeof anime !== "undefined") {
-                const tl = anime.timeline({
-                    easing: "cubicBezier(0.16, 1, 0.3, 1)"
-                });
-
-                tl.add({
-                    targets: ".landing-header",
-                    translateY: [-20, 0],
-                    opacity: [0, 1],
-                    duration: 300
-                })
-                .add({
-                    targets: ".hero-tag",
-                    translateY: [-10, 0],
-                    opacity: [0, 1],
-                    duration: 250
-                }, "-=200")
-                .add({
-                    targets: ".hero-content h1",
-                    translateY: [15, 0],
-                    opacity: [0, 1],
-                    duration: 300
-                }, "-=200")
-                .add({
-                    targets: ".hero-content p",
-                    translateY: [10, 0],
-                    opacity: [0, 1],
-                    duration: 250
-                }, "-=200")
-                .add({
-                    targets: ".feature-card",
-                    scale: [0.92, 1],
-                    translateY: [15, 0],
-                    opacity: [0, 1],
-                    delay: anime.stagger(40),
-                    duration: 300
-                }, "-=200")
-                .add({
-                    targets: ".cta-buttons .btn",
-                    scale: [0.95, 1],
-                    opacity: [0, 1],
-                    delay: anime.stagger(40),
-                    duration: 250
-                }, "-=200");
+        // Initialize active mode selection
+        modeBtns.forEach(btn => {
+            if (btn.getAttribute("data-mode") === selectedMode) {
+                btn.classList.add("active");
+            } else {
+                btn.classList.remove("active");
             }
+
+            btn.addEventListener("click", () => {
+                modeBtns.forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                selectedMode = btn.getAttribute("data-mode");
+                localStorage.setItem("chat_mode", selectedMode);
+            });
         });
 
-        // --- Fast Modal Transitions (250ms) ---
-        function animateModalIn(modalSelector, cardSelector) {
-            const modal = document.querySelector(modalSelector);
-            const card = document.querySelector(cardSelector);
-            modal.classList.add("active");
+        // Modal Helpers
+        function showModal(modalEl) {
+            if (!modalEl) return;
+            modalEl.classList.remove("hidden");
+            modalEl.classList.add("active");
+            const card = modalEl.querySelector(".modal-card");
             if (typeof anime !== "undefined" && card) {
                 anime({
                     targets: card,
@@ -404,21 +397,92 @@
             }
         }
 
+        function hideModal(modalEl) {
+            if (!modalEl) return;
+            modalEl.classList.remove("active");
+            modalEl.classList.add("hidden");
+        }
+
+        // Pricing Modal Handlers
+        if (pricingBtn) pricingBtn.addEventListener("click", () => showModal(pricingModal));
+        if (closePricingBtn) closePricingBtn.addEventListener("click", () => hideModal(pricingModal));
+
+        // Auth Modal Handlers
+        if (openAuthBtn) openAuthBtn.addEventListener("click", () => showModal(authModal));
+        if (closeAuthBtn) closeAuthBtn.addEventListener("click", () => hideModal(authModal));
+
+        if (authToggleBtn) {
+            authToggleBtn.addEventListener("click", (e) => {
+                e.preventDefault();
+                isSignUpMode = !isSignUpMode;
+                if (isSignUpMode) {
+                    usernameGroup.classList.remove("hidden");
+                    authModalTitle.textContent = "Create an Account";
+                    authSubmitBtn.textContent = "Sign Up";
+                    authToggleText.textContent = "Already have an account?";
+                    authToggleBtn.textContent = "Sign In";
+                } else {
+                    usernameGroup.classList.add("hidden");
+                    authModalTitle.textContent = "Sign In to RandomConnect";
+                    authSubmitBtn.textContent = "Sign In";
+                    authToggleText.textContent = "Don't have an account?";
+                    authToggleBtn.textContent = "Sign Up";
+                }
+            });
+        }
+
+        // Handle Auth Form Submission
+        if (authForm) {
+            authForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                authErrorMsg.classList.add("hidden");
+
+                const email = document.getElementById("auth-email").value.trim();
+                const password = document.getElementById("auth-password").value.trim();
+                const username = document.getElementById("auth-username").value.trim();
+
+                const endpoint = isSignUpMode ? "/api/auth/register" : "/api/auth/login";
+                const payload = isSignUpMode ? { username, email, password, gender: selectedGender } : { email, password };
+
+                try {
+                    const res = await fetch(endpoint, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        authErrorMsg.textContent = data.error || "Authentication failed.";
+                        authErrorMsg.classList.remove("hidden");
+                        return;
+                    }
+
+                    localStorage.setItem("auth_token", data.token);
+                    localStorage.setItem("user_name", data.user.username);
+                    if (data.user.gender) localStorage.setItem("user_gender", data.user.gender);
+
+                    hideModal(authModal);
+                    if (authBtnText) authBtnText.textContent = data.user.username;
+                    alert(`Welcome, ${data.user.username}! You are now signed in.`);
+                } catch (err) {
+                    authErrorMsg.textContent = "Server connection error.";
+                    authErrorMsg.classList.remove("hidden");
+                }
+            });
+        }
+
+        // Check if user is already signed in
+        const existingToken = localStorage.getItem("auth_token");
+        const existingName = localStorage.getItem("user_name");
+        if (existingToken && existingName && authBtnText) {
+            authBtnText.textContent = existingName;
+        }
+
         startFlowBtn.addEventListener("click", () => {
             if (localStorage.getItem("age_verified_18") === "true" && localStorage.getItem("user_gender")) {
                 window.location.href = "chat.html";
             } else {
-                animateModalIn("#gender-modal", "#gender-modal .modal-card");
-                if (typeof anime !== "undefined") {
-                    anime({
-                        targets: ".gender-card-btn",
-                        translateY: [10, 0],
-                        opacity: [0, 1],
-                        delay: anime.stagger(30),
-                        easing: "easeOutCubic",
-                        duration: 250
-                    });
-                }
+                showModal(genderModal);
             }
         });
 
@@ -426,52 +490,21 @@
             btn.addEventListener("click", () => {
                 selectedGender = btn.getAttribute("data-gender");
                 localStorage.setItem("user_gender", selectedGender);
-
-                if (typeof anime !== "undefined") {
-                    anime({
-                        targets: btn,
-                        scale: [1, 0.95, 1],
-                        duration: 120,
-                        easing: "easeOutCubic",
-                        complete: () => {
-                            genderModal.classList.remove("active");
-                            animateModalIn("#age-modal", "#age-modal .modal-card");
-                            anime({
-                                targets: "#age-modal .terms-box li",
-                                translateX: [-10, 0],
-                                opacity: [0, 1],
-                                delay: anime.stagger(30),
-                                easing: "easeOutCubic",
-                                duration: 250
-                            });
-                        }
-                    });
-                } else {
-                    genderModal.classList.remove("active");
-                    ageModal.classList.add("active");
-                }
+                hideModal(genderModal);
+                showModal(ageModal);
             });
         });
 
-        cancelGenderBtn.addEventListener("click", () => {
-            genderModal.classList.remove("active");
-        });
-
+        cancelGenderBtn.addEventListener("click", () => hideModal(genderModal));
         acceptAgeBtn.addEventListener("click", () => {
             localStorage.setItem("age_verified_18", "true");
             window.location.href = "chat.html";
         });
-
         declineAgeBtn.addEventListener("click", () => {
-            ageModal.classList.remove("active");
-            blockedModal.classList.remove("hidden");
-            animateModalIn("#blocked-modal", "#blocked-modal .modal-card");
+            hideModal(ageModal);
+            showModal(blockedModal);
         });
-
-        retryAgeBtn.addEventListener("click", () => {
-            blockedModal.classList.remove("active");
-            blockedModal.classList.add("hidden");
-        });
+        retryAgeBtn.addEventListener("click", () => hideModal(blockedModal));
     </script>
 </body>
 </html>
