@@ -146,16 +146,20 @@ export const WebRTCProvider = ({ children }) => {
   useEffect(() => {
     if (!socket) return;
 
-    const handleMatchFound = async (data) => {
+    const handleWaiting = () => {
+      setChatState("SEARCHING");
+    };
+
+    const handleMatched = async (data) => {
       setChatState("CONNECTED");
       setStrangerInfo(data);
       setMessages([
-        { sender: "system", text: `🎉 Connected with a stranger (${data.gender || "Unspecified"})!` }
+        { sender: "system", text: `🎉 Connected with ${data.partnerName || "Stranger"} (${data.partnerGender || "Unspecified"})!` }
       ]);
       await createPeerConnection(data.isInitiator);
     };
 
-    const handleStrangerDisconnected = () => {
+    const handlePartnerLeft = () => {
       closePeerConnection();
       setChatState("DISCONNECTED");
       setMessages((prev) => [
@@ -167,14 +171,18 @@ export const WebRTCProvider = ({ children }) => {
     const handleChatMessage = (msgData) => {
       setMessages((prev) => [
         ...prev,
-        { sender: "stranger", text: msgData.text, time: msgData.time }
+        { sender: msgData.sender === "You" ? "you" : "stranger", text: msgData.text, time: msgData.time }
       ]);
     };
 
-    const handleTyping = () => {
+    const handlePartnerTyping = () => {
       setIsPartnerTyping(true);
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       typingTimeoutRef.current = setTimeout(() => setIsPartnerTyping(false), 2500);
+    };
+
+    const handlePartnerStopTyping = () => {
+      setIsPartnerTyping(false);
     };
 
     const handleOffer = async ({ offer }) => {
@@ -207,19 +215,23 @@ export const WebRTCProvider = ({ children }) => {
       }
     };
 
-    socket.on("match-found", handleMatchFound);
-    socket.on("stranger-disconnected", handleStrangerDisconnected);
+    socket.on("waiting", handleWaiting);
+    socket.on("matched", handleMatched);
+    socket.on("partner-left", handlePartnerLeft);
     socket.on("chat-message", handleChatMessage);
-    socket.on("partner-typing", handleTyping);
+    socket.on("partner-typing", handlePartnerTyping);
+    socket.on("partner-stop-typing", handlePartnerStopTyping);
     socket.on("webrtc-offer", handleOffer);
     socket.on("webrtc-answer", handleAnswer);
     socket.on("webrtc-ice-candidate", handleIceCandidate);
 
     return () => {
-      socket.off("match-found", handleMatchFound);
-      socket.off("stranger-disconnected", handleStrangerDisconnected);
+      socket.off("waiting", handleWaiting);
+      socket.off("matched", handleMatched);
+      socket.off("partner-left", handlePartnerLeft);
       socket.off("chat-message", handleChatMessage);
-      socket.off("partner-typing", handleTyping);
+      socket.off("partner-typing", handlePartnerTyping);
+      socket.off("partner-stop-typing", handlePartnerStopTyping);
       socket.off("webrtc-offer", handleOffer);
       socket.off("webrtc-answer", handleAnswer);
       socket.off("webrtc-ice-candidate", handleIceCandidate);
@@ -237,9 +249,9 @@ export const WebRTCProvider = ({ children }) => {
     setMessages([
       { sender: "system", text: "🔍 Looking for a random partner..." }
     ]);
-    socket.emit("match-request", {
+    socket.emit("find-partner", {
       gender,
-      chatMode,
+      mode: chatMode,
       preferredGender: localStorage.getItem("preferred_gender") || "Any",
       preferredCountry: localStorage.getItem("preferred_country") || "Any"
     });
@@ -247,28 +259,33 @@ export const WebRTCProvider = ({ children }) => {
 
   // Stop matching queue or end session
   const stopMatching = useCallback(() => {
-    if (socket) {
-      socket.emit("cancel-search");
-      socket.emit("end-session");
-    }
     closePeerConnection();
     setChatState("IDLE");
-  }, [socket, closePeerConnection]);
+  }, [closePeerConnection]);
 
   // Next Partner
-  const nextPartner = useCallback(() => {
-    stopMatching();
-    startMatching();
-  }, [stopMatching, startMatching]);
+  const nextPartner = useCallback(async () => {
+    if (!socket) return;
+    if (chatMode !== "text") {
+      await requestMedia();
+    }
+    closePeerConnection();
+    setChatState("SEARCHING");
+    setMessages([
+      { sender: "system", text: "🔍 Looking for a new partner..." }
+    ]);
+    socket.emit("next-partner", {
+      gender,
+      mode: chatMode,
+      preferredGender: localStorage.getItem("preferred_gender") || "Any",
+      preferredCountry: localStorage.getItem("preferred_country") || "Any"
+    });
+  }, [socket, chatMode, gender, requestMedia, closePeerConnection]);
 
   // Send message
   const sendMessage = useCallback((text) => {
     if (!socket || chatState !== "CONNECTED" || !text.trim()) return;
-    socket.emit("chat-message", { text });
-    setMessages((prev) => [
-      ...prev,
-      { sender: "you", text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
-    ]);
+    socket.emit("chat-message", text.trim());
   }, [socket, chatState]);
 
   // Send typing indicator
@@ -285,9 +302,10 @@ export const WebRTCProvider = ({ children }) => {
       if (audioTrack) {
         audioTrack.enabled = !audioTrack.enabled;
         setIsMicOn(audioTrack.enabled);
+        if (socket) socket.emit("media-toggle", { audio: audioTrack.enabled, video: isCamOn });
       }
     }
-  }, []);
+  }, [socket, isCamOn]);
 
   // Toggle camera
   const toggleCam = useCallback(() => {
@@ -296,9 +314,10 @@ export const WebRTCProvider = ({ children }) => {
       if (videoTrack) {
         videoTrack.enabled = !videoTrack.enabled;
         setIsCamOn(videoTrack.enabled);
+        if (socket) socket.emit("media-toggle", { audio: isMicOn, video: videoTrack.enabled });
       }
     }
-  }, []);
+  }, [socket, isMicOn]);
 
   return (
     <WebRTCContext.Provider
