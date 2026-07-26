@@ -199,16 +199,16 @@ if (toggleCamBtn) {
 }
 
 if (toggleBlurBtn) {
-    toggleBlurBtn.classList.remove("blur-active");
-    if (blurBtnText) blurBtnText.textContent = "Blur Face";
-    if (blurBadge) blurBadge.textContent = "Clear Stream";
+    toggleBlurBtn.classList.add("blur-active");
+    if (blurBtnText) blurBtnText.textContent = "Unblur Face";
+    if (blurBadge) blurBadge.textContent = "AI Face Blur Active";
 
     toggleBlurBtn.addEventListener("click", async () => {
         if (privacyEngine) {
             const active = privacyEngine.toggleBlur();
             toggleBlurBtn.classList.toggle("blur-active", active);
             if (blurBtnText) blurBtnText.textContent = active ? "Unblur Face" : "Blur Face";
-            if (blurBadge) blurBadge.textContent = active ? "AI Blur Active" : "Clear Stream";
+            if (blurBadge) blurBadge.textContent = active ? "AI Face Blur Active" : "Clear Stream";
 
             // Enforce live WebRTC track update if peer connection is active
             if (peerConnection) {
@@ -547,18 +547,8 @@ if (toggleMicBtn) {
 }
 
 // Second toggleCamBtn listener (video viewport toolbar) intentionally omitted here
-// — handled above at lines 175-193 to avoid duplicate handlers
+// Privacy Toolbar Controls - toggleBlurBtn listener handled at line 206
 
-if (toggleBlurBtn) {
-    toggleBlurBtn.addEventListener("click", () => {
-        if (privacyEngine) {
-            const active = privacyEngine.toggleBlur();
-            toggleBlurBtn.classList.toggle("blur-active", active);
-            if (blurBtnText) blurBtnText.textContent = active ? "Unblur Face" : "Blur Face";
-            if (blurBadge) blurBadge.textContent = active ? "AI Blur Active" : "Clear Stream";
-        }
-    });
-}
 
 // Add Friend Button — no token in payload; server reads from cookie via socket.data.user
 if (addFriendBtn) {
