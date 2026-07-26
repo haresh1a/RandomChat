@@ -578,7 +578,7 @@
                             if (otpGroup) otpGroup.classList.remove("hidden");
                             if (resendOtpBtn) resendOtpBtn.classList.remove("hidden");
                             authModalTitle.textContent = "Enter Verification Code";
-                            authModalSubtitle.innerHTML = `Code sent to: <b style="color: #6366f1;">${escapeHtml(targetEmail)}</b>`;
+                            authModalSubtitle.textContent = `Code sent to: ${targetEmail}`;
                             authSubmitBtn.textContent = "Verify & Complete";
                             authSuccessMsg.textContent = data.message || `A 6-digit OTP code has been sent to ${targetEmail}.`;
                             authSuccessMsg.classList.remove("hidden");
@@ -599,7 +599,7 @@
                         if (otpGroup) otpGroup.classList.remove("hidden");
                         if (resendOtpBtn) resendOtpBtn.classList.remove("hidden");
                         authModalTitle.textContent = "Verify Your Email";
-                        authModalSubtitle.innerHTML = `Code sent to: <b style="color: #6366f1;">${escapeHtml(targetEmail)}</b>`;
+                        authModalSubtitle.textContent = `Code sent to: ${targetEmail}`;
                         authSubmitBtn.textContent = "Verify OTP";
                         authSuccessMsg.textContent = data.message || `6-digit OTP code sent to ${targetEmail}!`;
                         authSuccessMsg.classList.remove("hidden");
