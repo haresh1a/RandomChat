@@ -27,7 +27,8 @@ if (!isVerified || !userGender) {
     }
 }
 
-const socket = io();
+// Guard legacy socket initialization: only connect if legacy DOM container is explicitly present
+const socket = (typeof io === "function" && document.getElementById("chat-messages")) ? io() : null;
 
 // DOM Elements
 const chatMessagesContainer = document.getElementById("chat-messages");

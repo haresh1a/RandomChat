@@ -147,6 +147,17 @@ export const WebRTCProvider = ({ children }) => {
     }
   }, [chatMode, closePeerConnection, getCanvasStream, requestMedia, socket]);
 
+  // Refs for callbacks to prevent listener churn in socket useEffect
+  const setupWebRTCRef = useRef(setupWebRTC);
+  useEffect(() => {
+    setupWebRTCRef.current = setupWebRTC;
+  }, [setupWebRTC]);
+
+  const closePeerConnectionRef = useRef(closePeerConnection);
+  useEffect(() => {
+    closePeerConnectionRef.current = closePeerConnection;
+  }, [closePeerConnection]);
+
   // Socket event listeners
   useEffect(() => {
     if (!socket) return;
@@ -167,12 +178,16 @@ export const WebRTCProvider = ({ children }) => {
       ]);
 
       if (data.mode === "voice" || data.mode === "video") {
-        await setupWebRTC(data.isInitiator, data.mode);
+        if (setupWebRTCRef.current) {
+          await setupWebRTCRef.current(data.isInitiator, data.mode);
+        }
       }
     };
 
     const handlePartnerLeft = () => {
-      closePeerConnection();
+      if (closePeerConnectionRef.current) {
+        closePeerConnectionRef.current();
+      }
       setChatState("DISCONNECTED");
       setMessages((prev) => [
         ...prev,
@@ -199,8 +214,8 @@ export const WebRTCProvider = ({ children }) => {
     };
 
     const handleOffer = async ({ offer }) => {
-      if (!peerConnectionRef.current) {
-        await setupWebRTC(false);
+      if (!peerConnectionRef.current && setupWebRTCRef.current) {
+        await setupWebRTCRef.current(false);
       }
       try {
         if (peerConnectionRef.current) {
@@ -253,7 +268,7 @@ export const WebRTCProvider = ({ children }) => {
       socket.off("webrtc-answer", handleAnswer);
       socket.off("webrtc-ice-candidate", handleIceCandidate);
     };
-  }, [socket, setupWebRTC, closePeerConnection]);
+  }, [socket]);
 
   // Start searching / matching queue
   const startMatching = useCallback((overrideMode) => {
@@ -274,20 +289,20 @@ export const WebRTCProvider = ({ children }) => {
     const prefGender = localStorage.getItem("preferred_gender") || "Any";
     const prefCountry = localStorage.getItem("preferred_country") || "Any";
 
-    const emitMatch = () => {
-      socket.emit("find-partner", {
-        username: "Stranger",
-        gender: targetGender,
-        mode: targetMode,
-        preferredGender: prefGender,
-        preferredCountry: prefCountry
-      });
+    const payload = {
+      username: "Stranger",
+      gender: targetGender,
+      mode: targetMode,
+      preferredGender: prefGender,
+      preferredCountry: prefCountry
     };
 
     if (socket.connected) {
-      emitMatch();
+      socket.emit("find-partner", payload);
     } else {
-      socket.once("connect", emitMatch);
+      socket.once("connect", () => {
+        socket.emit("find-partner", payload);
+      });
     }
   }, [socket, chatMode, gender, closePeerConnection]);
 
@@ -318,20 +333,20 @@ export const WebRTCProvider = ({ children }) => {
     const prefGender = localStorage.getItem("preferred_gender") || "Any";
     const prefCountry = localStorage.getItem("preferred_country") || "Any";
 
-    const emitNext = () => {
-      socket.emit("next-partner", {
-        username: "Stranger",
-        gender: targetGender,
-        mode: targetMode,
-        preferredGender: prefGender,
-        preferredCountry: prefCountry
-      });
+    const payload = {
+      username: "Stranger",
+      gender: targetGender,
+      mode: targetMode,
+      preferredGender: prefGender,
+      preferredCountry: prefCountry
     };
 
     if (socket.connected) {
-      emitNext();
+      socket.emit("next-partner", payload);
     } else {
-      socket.once("connect", emitNext);
+      socket.once("connect", () => {
+        socket.emit("next-partner", payload);
+      });
     }
   }, [socket, chatMode, gender, closePeerConnection, stopLocalTracks]);
 
