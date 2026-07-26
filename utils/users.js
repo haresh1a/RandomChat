@@ -1,91 +1,134 @@
-// Waiting queue for random 1-on-1 pairing
-const waitingQueue = [];
+// ─── Constants ────────────────────────────────────────────────────────────────
 
-// Map of socketId -> { partnerId, room, username, gender, mode, userId }
+const VALID_MODES    = new Set(["text", "voice", "video"]);
+const VALID_GENDERS  = new Set(["Male", "Female", "Unspecified"]);
+const VALID_FILTERS  = new Set(["Male", "Female", "Any"]);
+
+// ─── State ────────────────────────────────────────────────────────────────────
+
+// Mode-bucketed queues: O(n) matching per bucket instead of O(n²) over all users
+const waitingQueues = { text: [], voice: [], video: [] };
+
+// socketId → { partnerId, room, username, gender, mode, userId }
 const activePairs = new Map();
 
-// Map of socketId -> { username, gender, userId } for all connected users
+// socketId → { username, gender, userId }
 const connectedUsers = new Map();
 
-export function addUserConnection(socketId, username = 'Stranger', gender = 'Unspecified', userId = null) {
+// userId (string) → socketId — for targeting DMs to online authenticated users
+const userSocketMap = new Map();
+
+// ─── Connection Registry ──────────────────────────────────────────────────────
+
+export function addUserConnection(socketId, username = "Stranger", gender = "Unspecified", userId = null) {
     connectedUsers.set(socketId, { username, gender, userId });
+    if (userId) userSocketMap.set(String(userId), socketId);
 }
 
 export function removeUserConnection(socketId) {
+    const user = connectedUsers.get(socketId);
+    if (user?.userId) userSocketMap.delete(String(user.userId));
     connectedUsers.delete(socketId);
     removeFromQueue(socketId);
 }
 
-export function addToQueue(socketId, username = 'Stranger', gender = 'Unspecified', mode = 'text', preferredGender = 'Any', preferredCountry = 'Any', userId = null) {
+/** Returns the current socketId for an online authenticated user, or null */
+export function getUserSocketId(userId) {
+    return userId ? (userSocketMap.get(String(userId)) ?? null) : null;
+}
+
+// ─── Queue Management ─────────────────────────────────────────────────────────
+
+export function addToQueue(socketId, username = "Stranger", gender = "Unspecified", mode = "text", preferredGender = "Any", preferredCountry = "Any", userId = null) {
+    // Sanitise inputs against allowlists
+    const safeMode           = VALID_MODES.has(mode)    ? mode            : "text";
+    const safeGender         = VALID_GENDERS.has(gender) ? gender         : "Unspecified";
+    const safePreferredGender = VALID_FILTERS.has(preferredGender) ? preferredGender : "Any";
+
     removeFromQueue(socketId);
-    const userMode = mode || 'text';
-    waitingQueue.push({ id: socketId, username, gender, mode: userMode, preferredGender: preferredGender || 'Any', preferredCountry: preferredCountry || 'Any', userId });
+    waitingQueues[safeMode].push({
+        id: socketId,
+        username,
+        gender: safeGender,
+        mode: safeMode,
+        preferredGender: safePreferredGender,
+        preferredCountry: preferredCountry || "Any",
+        userId
+    });
 }
 
 export function removeFromQueue(socketId) {
-    let index;
-    while ((index = waitingQueue.findIndex(user => user.id === socketId)) !== -1) {
-        waitingQueue.splice(index, 1);
+    for (const queue of Object.values(waitingQueues)) {
+        let idx;
+        while ((idx = queue.findIndex(u => u.id === socketId)) !== -1) {
+            queue.splice(idx, 1);
+        }
     }
 }
 
-// STRICT MATCHING: Mode MUST match 100% (text with text, voice with voice, video with video)
+// ─── Matching ─────────────────────────────────────────────────────────────────
+
+/**
+ * O(n) matching: each call checks one mode bucket at a time.
+ * Returns the first valid pair found, or null.
+ */
 export function matchUsers() {
-    if (waitingQueue.length < 2) {
-        return null;
-    }
+    for (const [mode, queue] of Object.entries(waitingQueues)) {
+        if (queue.length < 2) continue;
 
-    for (let i = 0; i < waitingQueue.length; i++) {
-        const user1 = waitingQueue[i];
+        for (let i = 0; i < queue.length; i++) {
+            const user1 = queue[i];
 
-        for (let j = i + 1; j < waitingQueue.length; j++) {
-            const user2 = waitingQueue[j];
+            for (let j = i + 1; j < queue.length; j++) {
+                const user2 = queue[j];
 
-            // STRICT REQUIREMENT: Modes MUST match. NEVER mix modes.
-            if (user1.mode !== user2.mode) continue;
+                // Gender preference check (bidirectional)
+                if (user1.preferredGender !== "Any" && user1.preferredGender !== user2.gender) continue;
+                if (user2.preferredGender !== "Any" && user2.preferredGender !== user1.gender) continue;
 
-            // Check preferred gender filter
-            if (user1.preferredGender !== 'Any' && user1.preferredGender !== user2.gender) continue;
-            if (user2.preferredGender !== 'Any' && user2.preferredGender !== user1.gender) continue;
+                // Match found — remove both from queue (higher index first to preserve lower index)
+                queue.splice(j, 1);
+                queue.splice(i, 1);
 
-            // Match found! Remove both from queue
-            waitingQueue.splice(j, 1);
-            waitingQueue.splice(i, 1);
+                const room = `room_${user1.id}_${user2.id}`;
 
-            const room = `room_${user1.id}_${user2.id}`;
-            const mode = user1.mode;
+                activePairs.set(user1.id, {
+                    partnerId: user2.id, room,
+                    username: user1.username, gender: user1.gender, mode, userId: user1.userId,
+                    partnerUserId: user2.userId
+                });
+                activePairs.set(user2.id, {
+                    partnerId: user1.id, room,
+                    username: user2.username, gender: user2.gender, mode, userId: user2.userId,
+                    partnerUserId: user1.userId
+                });
 
-            activePairs.set(user1.id, { partnerId: user2.id, room, username: user1.username, gender: user1.gender, mode, userId: user1.userId });
-            activePairs.set(user2.id, { partnerId: user1.id, room, username: user2.username, gender: user2.gender, mode, userId: user2.userId });
-
-            return { room, user1, user2, mode };
+                return { room, user1, user2, mode };
+            }
         }
     }
-
     return null;
 }
 
+// ─── Session Management ───────────────────────────────────────────────────────
+
 export function getPair(socketId) {
-    return activePairs.get(socketId);
+    return activePairs.get(socketId) ?? null;
 }
 
 export function endSession(socketId) {
-    const userPair = activePairs.get(socketId);
-    if (!userPair) return null;
+    const pair = activePairs.get(socketId);
+    if (!pair) return null;
 
-    const partnerId = userPair.partnerId;
-    const partnerPair = activePairs.get(partnerId);
-
+    const partnerPair = activePairs.get(pair.partnerId);
     activePairs.delete(socketId);
-    if (partnerId) {
-        activePairs.delete(partnerId);
-    }
+    if (pair.partnerId) activePairs.delete(pair.partnerId);
 
     return {
-        room: userPair.room,
-        partnerId,
-        partnerUsername: partnerPair ? partnerPair.username : 'Stranger',
-        partnerUserId: partnerPair ? partnerPair.userId : null
+        room: pair.room,
+        partnerId: pair.partnerId,
+        partnerUsername: partnerPair?.username ?? "Stranger",
+        partnerUserId: partnerPair?.userId ?? null
     };
 }
 

@@ -55,9 +55,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
+          crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="css/style.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"
+            integrity="sha512-z4OUqw38qNLpn1libAN9BsoDx6nbNFio5lA6CuTp9NlK83b89hgyCVq+N5FdBJptINztxn1Z3SaKSKUS5UP60Q=="
+            crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body class="landing-body">
     <!-- Background glow effects -->
@@ -527,7 +531,8 @@
                             return;
                         }
 
-                        localStorage.setItem("auth_token", data.token);
+                        // Cookie set by server (httpOnly) — only store non-sensitive user info
+                        localStorage.setItem("user_info", JSON.stringify(data.user));
                         localStorage.setItem("user_name", data.user.username);
                         if (data.user.gender) localStorage.setItem("user_gender", data.user.gender);
 
@@ -606,7 +611,8 @@
                         return;
                     }
 
-                    localStorage.setItem("auth_token", data.token);
+                    // Cookie set by server (httpOnly) — only store non-sensitive user info
+                    localStorage.setItem("user_info", JSON.stringify(data.user));
                     localStorage.setItem("user_name", data.user.username);
                     if (data.user.gender) localStorage.setItem("user_gender", data.user.gender);
 
@@ -622,10 +628,9 @@
             });
         }
 
-        // Check if user is already signed in
-        const existingToken = localStorage.getItem("auth_token");
+        // Check if user is already signed in (cookie validated server-side; show name from localStorage)
         const existingName = localStorage.getItem("user_name");
-        if (existingToken && existingName && authBtnText) {
+        if (existingName && authBtnText) {
             authBtnText.textContent = existingName;
         }
 

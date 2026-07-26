@@ -9,6 +9,11 @@ function escapeHtml(str) {
         .replace(/'/g, "&#039;");
 }
 
+// Auth state — read non-sensitive user info from localStorage (JWT is in httpOnly cookie)
+function getStoredUser() {
+    try { return JSON.parse(localStorage.getItem("user_info") || "null"); } catch { return null; }
+}
+
 // Verification checks
 const isVerified = localStorage.getItem("age_verified_18") === "true";
 const userGender = localStorage.getItem("user_gender") || "Unspecified";
@@ -224,15 +229,14 @@ if (toggleBlurBtn) {
 }
 
 // Join random pairing pool upon socket connection
+// No token passed in event — server reads auth from httpOnly cookie set at handshake time
 socket.on("connect", () => {
-    const token = localStorage.getItem("auth_token");
     socket.emit("find-partner", {
         username: "Stranger",
         gender: userGender,
         mode: activeMode,
         preferredGender,
-        preferredCountry,
-        token
+        preferredCountry
     });
 });
 
@@ -260,7 +264,8 @@ socket.on("matched", async ({ partnerName, partnerGender, mode, partnerUserId, i
     setChatState("CONNECTED");
     addSystemNotice(`You are now connected with ${partnerName}${genderTag} in ${mode.toUpperCase()} mode. Say Hi!`);
 
-    if (addFriendBtn && localStorage.getItem("auth_token") && partnerUserId) {
+    const storedUser = getStoredUser();
+    if (addFriendBtn && storedUser && partnerUserId) {
         addFriendBtn.classList.remove("hidden");
     }
 
@@ -496,8 +501,7 @@ function handleActionClick() {
     } else if (currentState === "DISCONNECTED") {
         skipToNextPartner();
     } else if (currentState === "WAITING") {
-        const token = localStorage.getItem("auth_token");
-        socket.emit("next-partner", { gender: userGender, mode: activeMode, preferredGender, preferredCountry, token });
+        socket.emit("next-partner", { gender: userGender, mode: activeMode, preferredGender, preferredCountry });
     }
 }
 
@@ -513,8 +517,8 @@ function resetReallyConfirm() {
 function skipToNextPartner() {
     clearChatLog();
     closePeerConnection();
-    const token = localStorage.getItem("auth_token");
-    socket.emit("next-partner", { gender: userGender, mode: activeMode, preferredGender, preferredCountry, token });
+    // Token not needed — auth is via httpOnly cookie read by server on handshake
+    socket.emit("next-partner", { gender: userGender, mode: activeMode, preferredGender, preferredCountry });
 }
 
 // Keyboard Shortcut: ESC key handles blur and partner skip
@@ -542,18 +546,8 @@ if (toggleMicBtn) {
     });
 }
 
-if (toggleCamBtn) {
-    toggleCamBtn.addEventListener("click", () => {
-        if (localStream) {
-            const videoTrack = localStream.getVideoTracks()[0];
-            if (videoTrack) {
-                isCamActive = !isCamActive;
-                videoTrack.enabled = isCamActive;
-                toggleCamBtn.classList.toggle("active", isCamActive);
-            }
-        }
-    });
-}
+// Second toggleCamBtn listener (video viewport toolbar) intentionally omitted here
+// — handled above at lines 175-193 to avoid duplicate handlers
 
 if (toggleBlurBtn) {
     toggleBlurBtn.addEventListener("click", () => {
@@ -566,21 +560,20 @@ if (toggleBlurBtn) {
     });
 }
 
-// Add Friend Button
+// Add Friend Button — no token in payload; server reads from cookie via socket.data.user
 if (addFriendBtn) {
     addFriendBtn.addEventListener("click", () => {
-        const token = localStorage.getItem("auth_token");
-        if (token) {
-            socket.emit("send-friend-request", { token });
+        const storedUser = getStoredUser();
+        if (storedUser) {
+            socket.emit("send-friend-request");
         }
     });
 }
 
 if (acceptFriendBtn) {
     acceptFriendBtn.addEventListener("click", () => {
-        const token = localStorage.getItem("auth_token");
-        if (token && pendingFriendRequesterId) {
-            socket.emit("respond-friend-request", { fromUserId: pendingFriendRequesterId, accept: true, token });
+        if (pendingFriendRequesterId) {
+            socket.emit("respond-friend-request", { fromUserId: pendingFriendRequesterId, accept: true });
             if (friendRequestToast) friendRequestToast.classList.add("hidden");
         }
     });
@@ -588,9 +581,8 @@ if (acceptFriendBtn) {
 
 if (declineFriendBtn) {
     declineFriendBtn.addEventListener("click", () => {
-        const token = localStorage.getItem("auth_token");
-        if (token && pendingFriendRequesterId) {
-            socket.emit("respond-friend-request", { fromUserId: pendingFriendRequesterId, accept: false, token });
+        if (pendingFriendRequesterId) {
+            socket.emit("respond-friend-request", { fromUserId: pendingFriendRequesterId, accept: false });
             if (friendRequestToast) friendRequestToast.classList.add("hidden");
         }
     });
@@ -628,13 +620,11 @@ if (closeHistoryBtn && historyDrawer) {
 }
 
 async function fetchFriends() {
-    const token = localStorage.getItem("auth_token");
-    if (!token || !friendsList) return;
+    const storedUser = getStoredUser();
+    if (!storedUser || !friendsList) return;
 
     try {
-        const res = await fetch("/api/friends", {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        const res = await fetch("/api/friends"); // cookie sent automatically (same-origin)
         const data = await res.json();
         if (data.friends && data.friends.length > 0) {
             friendsList.innerHTML = data.friends.map(f => `
@@ -643,11 +633,11 @@ async function fetchFriends() {
                         <i class="fa-solid fa-user-circle"></i>
                         <span>${escapeHtml(f.username)} (${escapeHtml(f.gender)})</span>
                     </div>
-                    <button class="btn btn-primary btn-sm" onclick="alert('Direct chat coming soon!')">Chat</button>
+                    <button class="btn btn-primary btn-sm" onclick="openDm('${escapeHtml(String(f.id))}','${escapeHtml(f.username)}')">Chat</button>
                 </div>
             `).join("");
         } else {
-            friendsList.innerHTML = `<p class="text-muted text-center padding-20">No friends added yet. Add strangers during chat!</p>`;
+            friendsList.innerHTML = `<p class="text-muted text-center padding-20">No friends yet. Add strangers during chat!</p>`;
         }
     } catch (err) {
         console.error("Fetch friends error:", err);
@@ -655,13 +645,11 @@ async function fetchFriends() {
 }
 
 async function fetchHistory() {
-    const token = localStorage.getItem("auth_token");
-    if (!token || !historyList) return;
+    const storedUser = getStoredUser();
+    if (!storedUser || !historyList) return;
 
     try {
-        const res = await fetch("/api/user/history", {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        const res = await fetch("/api/user/history"); // cookie sent automatically
         const data = await res.json();
         if (data.history && data.history.length > 0) {
             historyList.innerHTML = data.history.map(h => `
@@ -678,12 +666,12 @@ async function fetchHistory() {
     }
 }
 
-// Handle message sending
+// Handle message sending — with client-side length guard
 if (chatForm) {
     chatForm.addEventListener("submit", (e) => {
         e.preventDefault();
         const text = msgInput.value.trim();
-        if (!text || currentState !== "CONNECTED") return;
+        if (!text || text.length > 1000 || currentState !== "CONNECTED") return;
 
         socket.emit("chat-message", text);
         emitStopTyping();
@@ -814,3 +802,99 @@ function hideTypingIndicator() {
 function scrollToBottom() {
     chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
 }
+
+// ─── Direct Message (DM) Drawer ───────────────────────────────────────────────
+
+let dmTargetUserId   = null;
+let dmTargetUsername = null;
+
+const dmDrawer      = document.getElementById("dm-drawer");
+const dmPartnerName = document.getElementById("dm-partner-name");
+const dmMessages    = document.getElementById("dm-messages");
+const dmForm        = document.getElementById("dm-form");
+const dmInput       = document.getElementById("dm-input");
+const closeDmBtn    = document.getElementById("close-dm-btn");
+
+function appendDmMessage(fromUsername, text, createdAt, isMine) {
+    if (!dmMessages) return;
+    const div = document.createElement("div");
+    div.className = `message-bubble ${isMine ? "you" : "stranger"}`;
+    div.innerHTML = `
+        <div class="message-meta">
+            <span class="sender-name">${escapeHtml(fromUsername)}</span>
+            <span class="message-time">${new Date(createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+        </div>
+        <div class="message-text"></div>
+    `;
+    div.querySelector(".message-text").textContent = text;
+    dmMessages.appendChild(div);
+    dmMessages.scrollTop = dmMessages.scrollHeight;
+}
+
+async function openDm(userId, username) {
+    dmTargetUserId   = userId;
+    dmTargetUsername = username;
+    if (dmPartnerName) dmPartnerName.textContent = escapeHtml(username);
+    if (dmMessages)    dmMessages.innerHTML = "";
+    if (dmDrawer)      dmDrawer.classList.remove("hidden");
+
+    try {
+        const res  = await fetch(`/api/dm/${encodeURIComponent(userId)}`);
+        const data = await res.json();
+        if (data.messages) {
+            const storedUser = getStoredUser();
+            data.messages.forEach(m => {
+                const isMine = storedUser && String(m.sender?._id ?? m.sender) === String(storedUser.id);
+                appendDmMessage(m.sender?.username ?? (isMine ? "You" : escapeHtml(username)), m.message, m.createdAt, isMine);
+            });
+        }
+    } catch (err) {
+        console.error("[DM] History fetch failed:", err);
+    }
+}
+
+// Make openDm globally accessible for inline onclick in friends list
+window.openDm = openDm;
+
+if (closeDmBtn) {
+    closeDmBtn.addEventListener("click", () => {
+        if (dmDrawer) dmDrawer.classList.add("hidden");
+        dmTargetUserId   = null;
+        dmTargetUsername = null;
+    });
+}
+
+if (dmForm) {
+    dmForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!dmInput || !dmTargetUserId) return;
+        const text = dmInput.value.trim();
+        if (!text || text.length > 2000) return;
+
+        const storedUser = getStoredUser();
+        if (!storedUser) return;
+
+        socket.emit("dm-message", { toUserId: dmTargetUserId, text });
+        dmInput.value = "";
+    });
+}
+
+// Receive DM sent confirmation from server
+socket.on("dm-sent", ({ fromUsername, text, createdAt }) => {
+    if (dmDrawer && !dmDrawer.classList.contains("hidden")) {
+        appendDmMessage("You", text, createdAt, true);
+    }
+});
+
+// Receive an incoming DM from another user
+socket.on("dm-received", ({ fromUserId, fromUsername, text, createdAt }) => {
+    // If the DM drawer is open for this sender, append inline
+    if (dmTargetUserId && String(dmTargetUserId) === String(fromUserId)) {
+        if (dmDrawer && !dmDrawer.classList.contains("hidden")) {
+            appendDmMessage(fromUsername, text, createdAt, false);
+            return;
+        }
+    }
+    // Otherwise, show a toast notification
+    addSystemNotice(`📩 New DM from ${escapeHtml(fromUsername)}: ${escapeHtml(text.slice(0, 40))}${text.length > 40 ? "…" : ""}`);
+});

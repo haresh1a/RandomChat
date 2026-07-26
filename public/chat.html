@@ -50,10 +50,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
+          crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="css/style.css">
     <!-- Anime.js Animation Engine -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"
+            integrity="sha512-z4OUqw38qNLpn1libAN9BsoDx6nbNFio5lA6CuTp9NlK83b89hgyCVq+N5FdBJptINztxn1Z3SaKSKUS5UP60Q=="
+            crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body class="chat-body">
     <!-- Background glows -->
@@ -232,6 +236,21 @@
         <div class="toast-actions">
             <button id="accept-friend-btn" class="btn btn-success btn-sm">Accept</button>
             <button id="decline-friend-btn" class="btn btn-secondary btn-sm">Decline</button>
+        </div>
+    </div>
+
+    <!-- Direct Message Drawer Overlay -->
+    <div id="dm-drawer" class="drawer-overlay hidden">
+        <div class="drawer-content">
+            <div class="drawer-header">
+                <h3><i class="fa-solid fa-message text-primary"></i> Chat with <span id="dm-partner-name">Friend</span></h3>
+                <button id="close-dm-btn" class="btn btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="dm-messages" class="drawer-body" style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:55vh;"></div>
+            <form id="dm-form" style="display:flex;gap:8px;padding:12px 16px;border-top:1px solid rgba(255,255,255,0.08);">
+                <input id="dm-input" type="text" class="msg-input" placeholder="Send a message..." maxlength="2000" autocomplete="off" style="flex:1;" />
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
         </div>
     </div>
 
