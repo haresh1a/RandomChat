@@ -29,17 +29,30 @@ app.use(helmet({
             defaultSrc:      ["'self'"],
             scriptSrc: [
                 "'self'",
-                "'unsafe-inline'", // Required for Google Analytics inline init; replace with nonces when SSR is added
+                "'unsafe-inline'",
+                "'unsafe-eval'",
+                "'wasm-unsafe-eval'",
+                "https://cdn.jsdelivr.net",
                 "https://cdnjs.cloudflare.com",
                 "https://www.googletagmanager.com",
                 "https://www.google-analytics.com"
             ],
-            styleSrc:        ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdnjs.cloudflare.com"],
-            fontSrc:         ["'self'", "https://fonts.gstatic.com", "https://cdnjs.cloudflare.com"],
-            imgSrc:          ["'self'", "data:", "https://cdn-icons-png.flaticon.com"],
-            connectSrc:      ["'self'", "wss:", "ws:", "https://www.google-analytics.com", "https://region1.google-analytics.com", "https://www.googletagmanager.com"],
+            scriptSrcElem: [
+                "'self'",
+                "'unsafe-inline'",
+                "'unsafe-eval'",
+                "https://cdn.jsdelivr.net",
+                "https://cdnjs.cloudflare.com",
+                "https://www.googletagmanager.com",
+                "https://www.google-analytics.com"
+            ],
+            styleSrc:        ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdnjs.cloudflare.com", "https://cdn.jsdelivr.net"],
+            fontSrc:         ["'self'", "https://fonts.gstatic.com", "https://cdnjs.cloudflare.com", "https://cdn.jsdelivr.net"],
+            imgSrc:          ["'self'", "data:", "blob:", "https://cdn-icons-png.flaticon.com"],
+            connectSrc:      ["'self'", "wss:", "ws:", "https://cdn.jsdelivr.net", "https://storage.googleapis.com", "https://www.google-analytics.com", "https://region1.google-analytics.com", "https://www.googletagmanager.com"],
             mediaSrc:        ["'self'", "blob:"],
-            workerSrc:       ["'self'", "blob:"],
+            workerSrc:       ["'self'", "blob:", "https://cdn.jsdelivr.net"],
+            childSrc:        ["'self'", "blob:", "https://cdn.jsdelivr.net"],
             frameAncestors:  ["'none'"],
             upgradeInsecureRequests: []
         }

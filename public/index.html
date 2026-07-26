@@ -239,22 +239,22 @@
                 <div id="auth-success-msg" class="alert-success hidden" style="background: rgba(34, 197, 94, 0.15); color: #22c55e; padding: 12px; border-radius: 8px; margin-bottom: 15px; font-size: 14px;"></div>
                 
                 <div id="username-group" class="input-group hidden">
-                    <label>Username</label>
+                    <label for="auth-username">Username</label>
                     <input type="text" id="auth-username" placeholder="Choose a username" autocomplete="off" />
                 </div>
                 <div id="email-group" class="input-group">
-                    <label>Gmail Address <span style="font-size: 11px; color: #22c55e;">(@gmail.com only)</span></label>
+                    <label for="auth-email">Gmail Address <span style="font-size: 11px; color: #22c55e;">(@gmail.com only)</span></label>
                     <input type="email" id="auth-email" placeholder="username@gmail.com" autocomplete="off" required />
                     <p class="text-muted" style="font-size: 11px; margin-top: 4px;">⚠️ Temporary/disposable email services are blocked.</p>
                 </div>
                 <div id="password-group" class="input-group">
-                    <label>Password</label>
+                    <label for="auth-password">Password</label>
                     <input type="password" id="auth-password" placeholder="••••••••" required />
                 </div>
 
                 <!-- 🔑 OTP Verification Group -->
                 <div id="otp-group" class="input-group hidden">
-                    <label>6-Digit Verification Code (OTP)</label>
+                    <label for="auth-otp">6-Digit Verification Code (OTP)</label>
                     <input type="text" id="auth-otp" placeholder="e.g. 123456" maxlength="6" autocomplete="one-time-code" style="letter-spacing: 4px; font-size: 18px; text-align: center;" />
                     <p class="text-muted" style="font-size: 12px; margin-top: 6px;">Check your email inbox or server console for your 6-digit code.</p>
                 </div>
