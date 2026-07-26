@@ -97,6 +97,8 @@ const voiceStatusText = document.getElementById("voice-status-text");
 const voicePartnerName = document.getElementById("voice-partner-name");
 const toggleVoiceMicBtn = document.getElementById("toggle-voice-mic-btn");
 
+import { FacePrivacyEngine } from "./face-blur.js";
+
 // Request Camera & Microphone Access explicitly
 async function requestMediaPermissions() {
     if (activeMode === "text") {
@@ -132,10 +134,12 @@ async function requestMediaPermissions() {
         }
 
         // Initialize AI Face Privacy Engine for Video Mode
-        if (activeMode === "video" && localVideo && localCanvas && FacePrivacyEngineClass) {
-            privacyEngine = new FacePrivacyEngineClass(localVideo, localCanvas);
-            privacyEngine.startProcessing();
-            privacyEngine.getCanvasStream(); // Warm up canvas stream track for WebRTC
+        if (activeMode === "video" && localVideo && localCanvas) {
+            if (!privacyEngine) {
+                privacyEngine = new FacePrivacyEngine(localVideo, localCanvas);
+                privacyEngine.startProcessing();
+                privacyEngine.getCanvasStream(); // Warm up canvas stream track for WebRTC
+            }
         }
         if (remoteStatusText) remoteStatusText.textContent = "Waiting for partner video...";
         if (voiceStatusText) voiceStatusText.textContent = "Live Audio Ready";
@@ -153,16 +157,8 @@ async function requestMediaPermissions() {
     }
 }
 
-// Safely load FacePrivacyEngine before requesting media permissions
-import("./face-blur.js")
-    .then((mod) => {
-        FacePrivacyEngineClass = mod.FacePrivacyEngine;
-        requestMediaPermissions();
-    })
-    .catch(() => {
-        console.warn("Face privacy module loaded in fallback mode.");
-        requestMediaPermissions();
-    });
+// Request media permissions immediately on load
+requestMediaPermissions();
 
 if (toggleVoiceMicBtn) {
     toggleVoiceMicBtn.addEventListener("click", () => {
@@ -186,6 +182,10 @@ if (toggleCamBtn) {
                 videoTrack.enabled = isCamActive;
                 toggleCamBtn.classList.toggle("active", isCamActive);
 
+                if (isCamActive && localVideo) {
+                    localVideo.play().catch(() => {});
+                }
+
                 // Disable canvas stream video track so WebRTC stops sending video frames when camera is turned off
                 if (privacyEngine) {
                     const canvasStream = privacyEngine.getCanvasStream();
@@ -204,6 +204,10 @@ if (toggleBlurBtn) {
     if (blurBadge) blurBadge.textContent = "AI Face Blur Active";
 
     toggleBlurBtn.addEventListener("click", async () => {
+        if (!privacyEngine && localVideo && localCanvas) {
+            privacyEngine = new FacePrivacyEngine(localVideo, localCanvas);
+            privacyEngine.startProcessing();
+        }
         if (privacyEngine) {
             const active = privacyEngine.toggleBlur();
             toggleBlurBtn.classList.toggle("blur-active", active);

@@ -208,7 +208,10 @@ export class FacePrivacyEngine {
 
     startProcessing() {
         const drawLoop = (timestamp) => {
-            if (this.video && this.video.readyState >= 2 && this.ctx) {
+            const videoTrack = this.video?.srcObject?.getVideoTracks?.()?.[0];
+            const isTrackEnabled = videoTrack ? videoTrack.enabled : true;
+
+            if (this.video && isTrackEnabled && this.video.readyState >= 2 && this.ctx) {
                 const w = this.video.videoWidth || 640;
                 const h = this.video.videoHeight || 480;
 
@@ -255,13 +258,15 @@ export class FacePrivacyEngine {
                         const cropH = Math.min(h - cropY, ry * 2);
 
                         if (cropW > 0 && cropH > 0) {
-                            if (this.faceOffscreenCanvas.width !== 16 || this.faceOffscreenCanvas.height !== 16) {
+                            if (this.faceOffscreenCanvas && (this.faceOffscreenCanvas.width !== 16 || this.faceOffscreenCanvas.height !== 16)) {
                                 this.faceOffscreenCanvas.width = 16;
                                 this.faceOffscreenCanvas.height = 16;
                             }
-                            this.faceOffscreenCtx.drawImage(this.video, cropX, cropY, cropW, cropH, 0, 0, 16, 16);
-                            this.ctx.imageSmoothingEnabled = true;
-                            this.ctx.drawImage(this.faceOffscreenCanvas, 0, 0, 16, 16, cropX, cropY, cropW, cropH);
+                            if (this.faceOffscreenCtx) {
+                                this.faceOffscreenCtx.drawImage(this.video, cropX, cropY, cropW, cropH, 0, 0, 16, 16);
+                                this.ctx.imageSmoothingEnabled = true;
+                                this.ctx.drawImage(this.faceOffscreenCanvas, 0, 0, 16, 16, cropX, cropY, cropW, cropH);
+                            }
                         }
                     }
 
@@ -285,6 +290,10 @@ export class FacePrivacyEngine {
                 const h = this.canvas.height || 225;
                 this.ctx.fillStyle = "#0f172a";
                 this.ctx.fillRect(0, 0, w, h);
+                this.ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+                this.ctx.font = "14px sans-serif";
+                this.ctx.textAlign = "center";
+                this.ctx.fillText(!isTrackEnabled ? "📷 Camera Muted" : "Connecting Camera...", w / 2, h / 2);
             }
 
             this.animFrameId = requestAnimationFrame(drawLoop);
