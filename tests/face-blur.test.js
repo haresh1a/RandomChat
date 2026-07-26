@@ -65,15 +65,12 @@ describe("FacePrivacyEngine", () => {
 
     it("updates target face box smoothly with lerp", () => {
         const engine = new FacePrivacyEngine(mockVideo, mockCanvas);
-        const initialBox = { x: 100, y: 100, w: 200, h: 200 };
-        engine.updateTargetFaceBox(initialBox);
+        const startX = engine.faceBox.x;
 
-        expect(engine.faceBox).toEqual(initialBox);
-
-        const newTarget = { x: 200, y: 200, w: 200, h: 200 };
+        const newTarget = { x: 500, y: 300, w: 200, h: 200 };
         engine.updateTargetFaceBox(newTarget);
 
-        expect(engine.faceBox.x).toBeGreaterThan(100);
-        expect(engine.faceBox.x).toBeLessThan(200);
+        expect(engine.faceBox.x).toBeGreaterThan(startX);
+        expect(engine.faceBox.x).toBeLessThan(500);
     });
 });

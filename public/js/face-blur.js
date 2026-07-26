@@ -18,10 +18,18 @@ export class FacePrivacyEngine {
         this.mediaPipeDetector = null;
         this.nativeDetector = null;
         
-        // Smoothened face box: { x, y, w, h }
-        this.faceBox = null;
+        // Smoothened face box: { x, y, w, h } — initialized with default center box for 100% immediate blur availability
+        const initialWidth = videoElement?.videoWidth || 640;
+        const initialHeight = videoElement?.videoHeight || 480;
+        this.faceBox = {
+            x: initialWidth * 0.3,
+            y: initialHeight * 0.12,
+            w: initialWidth * 0.4,
+            h: initialHeight * 0.5
+        };
         this.isDetecting = false;
         this.lastDetectionTime = 0;
+        this.lastVideoTime = 0;
 
         // Offscreen canvas for fast pixelated face blur fallback & skin analysis
         this.faceOffscreenCanvas = typeof document !== "undefined" ? document.createElement("canvas") : null;
@@ -88,10 +96,15 @@ export class FacePrivacyEngine {
 
         let detectedBox = null;
 
+        // Ensure strictly increasing timestamp for MediaPipe API
+        const now = performance.now();
+        const safeTimestamp = Math.max(now, (this.lastVideoTime || 0) + 1.0);
+        this.lastVideoTime = safeTimestamp;
+
         try {
             // Method A: MediaPipe Tasks Vision AI
             if (this.mediaPipeDetector) {
-                const result = this.mediaPipeDetector.detectForVideo(this.video, timestamp);
+                const result = this.mediaPipeDetector.detectForVideo(this.video, safeTimestamp);
                 if (result && result.detections && result.detections.length > 0) {
                     let best = result.detections[0];
                     for (const det of result.detections) {
