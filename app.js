@@ -168,6 +168,7 @@ connectDB();
 
 // ─── Static Files ─────────────────────────────────────────────────────────────
 
+app.use(Express.static(path.join(__dirname, "dist")));
 app.use(Express.static(path.join(__dirname, "public")));
 
 // ─── Health Check ─────────────────────────────────────────────────────────────
@@ -184,6 +185,21 @@ app.use("/api",      apiRoutes);
 // ─── Socket.IO ────────────────────────────────────────────────────────────────
 
 registerSocketHandlers(io);
+
+// ─── SPA Route Fallback ───────────────────────────────────────────────────────
+
+app.get("*", (req, res, next) => {
+    if (req.url.startsWith("/api") || req.url.startsWith("/socket.io") || req.url === "/health") {
+        return next();
+    }
+    res.sendFile(path.join(__dirname, "dist", "index.html"), (err) => {
+        if (err) {
+            res.sendFile(path.join(__dirname, "public", "index.html"), () => {
+                next();
+            });
+        }
+    });
+});
 
 // ─── Global Error Handler ─────────────────────────────────────────────────────
 

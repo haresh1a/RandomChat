@@ -35,7 +35,7 @@ export const VideoViewport = () => {
               </div>
             ) : (
               <p>
-                {chatState === "SEARCHING"
+                {chatState === "SEARCHING" || chatState === "WAITING"
                   ? "Looking for a stranger..."
                   : "Waiting for partner video..."}
               </p>

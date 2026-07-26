@@ -53,7 +53,7 @@ export const ChatControls = () => {
           </button>
         )}
 
-        {chatState === "SEARCHING" && (
+        {(chatState === "SEARCHING" || chatState === "WAITING") && (
           <button
             type="button"
             className="btn btn-action searching"

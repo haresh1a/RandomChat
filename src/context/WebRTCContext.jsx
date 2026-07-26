@@ -16,7 +16,7 @@ export const WebRTCProvider = ({ children }) => {
   const { socket } = useSocket();
   const { gender, chatMode } = useAuth();
 
-  const [chatState, setChatState] = useState("IDLE"); // IDLE | SEARCHING | CONNECTED | DISCONNECTED
+  const [chatState, setChatState] = useState("IDLE"); // IDLE | WAITING | CONNECTED | DISCONNECTED
   const [messages, setMessages] = useState([]);
   const [isMicOn, setIsMicOn] = useState(true);
   const [isCamOn, setIsCamOn] = useState(true);
@@ -35,7 +35,7 @@ export const WebRTCProvider = ({ children }) => {
 
   const { isBlurActive, toggleBlur, getCanvasStream } = useFaceBlur(localVideoRef, localCanvasRef);
 
-  // Stop local media tracks
+  // Stop local media tracks safely
   const stopLocalTracks = useCallback(() => {
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach((track) => track.stop());
@@ -44,8 +44,9 @@ export const WebRTCProvider = ({ children }) => {
   }, []);
 
   // Request camera and microphone access
-  const requestMedia = useCallback(async () => {
-    if (chatMode === "text") return null;
+  const requestMedia = useCallback(async (currentMode) => {
+    const modeToUse = currentMode || chatMode;
+    if (modeToUse === "text") return null;
 
     stopLocalTracks();
     setMediaError(null);
@@ -54,12 +55,12 @@ export const WebRTCProvider = ({ children }) => {
       let stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: chatMode === "video" ? { width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30 } } : false,
+          video: modeToUse === "video" ? { width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30 } } : false,
           audio: true
         });
       } catch (hdErr) {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: chatMode === "video" ? true : false,
+          video: modeToUse === "video" ? true : false,
           audio: true
         });
       }
@@ -89,16 +90,20 @@ export const WebRTCProvider = ({ children }) => {
     }
   }, []);
 
-  // WebRTC PeerConnection creation
-  const createPeerConnection = useCallback(async (isInitiator) => {
+  // WebRTC PeerConnection setup
+  const setupWebRTC = useCallback(async (isInitiator, currentMode) => {
     closePeerConnection();
+
+    const modeToUse = currentMode || chatMode;
+    if (modeToUse !== "text") {
+      await requestMedia(modeToUse);
+    }
 
     const pc = new RTCPeerConnection(RTC_CONFIG);
     peerConnectionRef.current = pc;
 
-    // Attach local stream tracks
     let outgoingStream = localStreamRef.current;
-    if (chatMode === "video" && getCanvasStream) {
+    if (modeToUse === "video" && getCanvasStream) {
       const canvasStream = getCanvasStream();
       if (canvasStream && canvasStream.getVideoTracks().length > 0) {
         const audioTrack = outgoingStream ? outgoingStream.getAudioTracks()[0] : null;
@@ -140,23 +145,30 @@ export const WebRTCProvider = ({ children }) => {
         console.error("[WebRTC] Create offer error:", e);
       }
     }
-  }, [chatMode, closePeerConnection, getCanvasStream, socket]);
+  }, [chatMode, closePeerConnection, getCanvasStream, requestMedia, socket]);
 
   // Socket event listeners
   useEffect(() => {
     if (!socket) return;
 
     const handleWaiting = () => {
-      setChatState("SEARCHING");
+      setChatState("WAITING");
+      setMessages([
+        { sender: "system", text: "🔍 Looking for a stranger..." }
+      ]);
     };
 
     const handleMatched = async (data) => {
       setChatState("CONNECTED");
       setStrangerInfo(data);
+      const genderTag = data.partnerGender === "Male" ? " (Male ♂)" : data.partnerGender === "Female" ? " (Female ♀)" : "";
       setMessages([
-        { sender: "system", text: `🎉 Connected with ${data.partnerName || "Stranger"} (${data.partnerGender || "Unspecified"})!` }
+        { sender: "system", text: `🎉 Connected with ${data.partnerName || "Stranger"}${genderTag}!` }
       ]);
-      await createPeerConnection(data.isInitiator);
+
+      if (data.mode === "voice" || data.mode === "video") {
+        await setupWebRTC(data.isInitiator, data.mode);
+      }
     };
 
     const handlePartnerLeft = () => {
@@ -164,11 +176,12 @@ export const WebRTCProvider = ({ children }) => {
       setChatState("DISCONNECTED");
       setMessages((prev) => [
         ...prev,
-        { sender: "system", text: "❌ Stranger disconnected." }
+        { sender: "system", text: "❌ Stranger has disconnected." }
       ]);
     };
 
     const handleChatMessage = (msgData) => {
+      setIsPartnerTyping(false);
       setMessages((prev) => [
         ...prev,
         { sender: msgData.sender === "You" ? "you" : "stranger", text: msgData.text, time: msgData.time }
@@ -186,12 +199,16 @@ export const WebRTCProvider = ({ children }) => {
     };
 
     const handleOffer = async ({ offer }) => {
-      if (!peerConnectionRef.current) return;
+      if (!peerConnectionRef.current) {
+        await setupWebRTC(false);
+      }
       try {
-        await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(offer));
-        const answer = await peerConnectionRef.current.createAnswer();
-        await peerConnectionRef.current.setLocalDescription(answer);
-        socket.emit("webrtc-answer", { answer });
+        if (peerConnectionRef.current) {
+          await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(offer));
+          const answer = await peerConnectionRef.current.createAnswer();
+          await peerConnectionRef.current.setLocalDescription(answer);
+          socket.emit("webrtc-answer", { answer });
+        }
       } catch (e) {
         console.error("[WebRTC] Handle offer error:", e);
       }
@@ -236,38 +253,32 @@ export const WebRTCProvider = ({ children }) => {
       socket.off("webrtc-answer", handleAnswer);
       socket.off("webrtc-ice-candidate", handleIceCandidate);
     };
-  }, [socket, createPeerConnection, closePeerConnection]);
+  }, [socket, setupWebRTC, closePeerConnection]);
 
   // Start searching / matching queue
-  const startMatching = useCallback(async () => {
+  const startMatching = useCallback((overrideMode) => {
     if (!socket) return;
 
     if (!socket.connected) {
       socket.connect();
     }
 
-    if (chatMode !== "text") {
-      try {
-        await requestMedia();
-      } catch (e) {
-        console.warn("[WebRTC] Media request non-blocking warning:", e);
-      }
-    }
     closePeerConnection();
-    setChatState("SEARCHING");
+    setChatState("WAITING");
     setMessages([
       { sender: "system", text: "🔍 Looking for a random partner..." }
     ]);
 
-    const emitMatch = () => {
-      const activeGender = gender || localStorage.getItem("user_gender") || "Unspecified";
-      const activeMode = chatMode || localStorage.getItem("chat_mode") || "text";
-      const prefGender = localStorage.getItem("preferred_gender") || "Any";
-      const prefCountry = localStorage.getItem("preferred_country") || "Any";
+    const targetMode = overrideMode || chatMode || localStorage.getItem("chat_mode") || "text";
+    const targetGender = gender || localStorage.getItem("user_gender") || "Unspecified";
+    const prefGender = localStorage.getItem("preferred_gender") || "Any";
+    const prefCountry = localStorage.getItem("preferred_country") || "Any";
 
+    const emitMatch = () => {
       socket.emit("find-partner", {
-        gender: activeGender,
-        mode: activeMode,
+        username: "Stranger",
+        gender: targetGender,
+        mode: targetMode,
         preferredGender: prefGender,
         preferredCountry: prefCountry
       });
@@ -278,44 +289,40 @@ export const WebRTCProvider = ({ children }) => {
     } else {
       socket.once("connect", emitMatch);
     }
-  }, [socket, chatMode, gender, requestMedia, closePeerConnection]);
+  }, [socket, chatMode, gender, closePeerConnection]);
 
   // Stop matching queue or end session
   const stopMatching = useCallback(() => {
     closePeerConnection();
+    stopLocalTracks();
     setChatState("IDLE");
-  }, [closePeerConnection]);
+  }, [closePeerConnection, stopLocalTracks]);
 
   // Next Partner
-  const nextPartner = useCallback(async () => {
+  const nextPartner = useCallback(() => {
     if (!socket) return;
 
     if (!socket.connected) {
       socket.connect();
     }
 
-    if (chatMode !== "text") {
-      try {
-        await requestMedia();
-      } catch (e) {
-        console.warn("[WebRTC] Media request non-blocking warning:", e);
-      }
-    }
     closePeerConnection();
-    setChatState("SEARCHING");
+    stopLocalTracks();
+    setChatState("WAITING");
     setMessages([
       { sender: "system", text: "🔍 Looking for a new partner..." }
     ]);
 
-    const emitNext = () => {
-      const activeGender = gender || localStorage.getItem("user_gender") || "Unspecified";
-      const activeMode = chatMode || localStorage.getItem("chat_mode") || "text";
-      const prefGender = localStorage.getItem("preferred_gender") || "Any";
-      const prefCountry = localStorage.getItem("preferred_country") || "Any";
+    const targetMode = chatMode || localStorage.getItem("chat_mode") || "text";
+    const targetGender = gender || localStorage.getItem("user_gender") || "Unspecified";
+    const prefGender = localStorage.getItem("preferred_gender") || "Any";
+    const prefCountry = localStorage.getItem("preferred_country") || "Any";
 
+    const emitNext = () => {
       socket.emit("next-partner", {
-        gender: activeGender,
-        mode: activeMode,
+        username: "Stranger",
+        gender: targetGender,
+        mode: targetMode,
         preferredGender: prefGender,
         preferredCountry: prefCountry
       });
@@ -326,7 +333,7 @@ export const WebRTCProvider = ({ children }) => {
     } else {
       socket.once("connect", emitNext);
     }
-  }, [socket, chatMode, gender, requestMedia, closePeerConnection]);
+  }, [socket, chatMode, gender, closePeerConnection, stopLocalTracks]);
 
   // Send message
   const sendMessage = useCallback((text) => {
