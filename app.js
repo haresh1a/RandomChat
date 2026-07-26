@@ -71,34 +71,41 @@ app.post("/api/auth/register", async (req, res) => {
             return res.status(400).json({ error: "Password must be at least 6 characters long." });
         }
 
-        const existingUser = await User.findOne({ $or: [{ email: cleanEmail }, { username: username.trim() }] });
-        if (existingUser) {
-            if (!existingUser.isVerified) {
-                // Account exists but is NOT verified yet — update record & send fresh OTP
+        // 1. Check if email is already registered
+        const existingUserByEmail = await User.findOne({ email: cleanEmail });
+        if (existingUserByEmail) {
+            if (!existingUserByEmail.isVerified) {
+                // Unverified email account — update record and send fresh OTP to cleanEmail
                 const passwordHash = await hashPassword(password);
                 const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
                 const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-                existingUser.username = username.trim();
-                existingUser.email = cleanEmail;
-                existingUser.passwordHash = passwordHash;
-                existingUser.gender = gender || "Unspecified";
-                existingUser.otpCode = otpCode;
-                existingUser.otpExpires = otpExpires;
-                await existingUser.save();
+                existingUserByEmail.username = username.trim();
+                existingUserByEmail.passwordHash = passwordHash;
+                existingUserByEmail.gender = gender || "Unspecified";
+                existingUserByEmail.otpCode = otpCode;
+                existingUserByEmail.otpExpires = otpExpires;
+                await existingUserByEmail.save();
 
-                await sendOTPEmail(existingUser.email, otpCode);
+                await sendOTPEmail(cleanEmail, otpCode);
 
                 return res.json({
                     requiresVerification: true,
-                    email: existingUser.email,
-                    message: "A new 6-digit OTP code has been sent to your email to complete verification."
+                    email: cleanEmail,
+                    message: `A new 6-digit OTP code has been sent to ${cleanEmail}.`
                 });
             }
 
-            return res.status(400).json({ error: "Username or email already exists. Please sign in." });
+            return res.status(400).json({ error: "This email address is already registered. Please sign in." });
         }
 
+        // 2. Check if username is taken
+        const existingUserByUsername = await User.findOne({ username: username.trim() });
+        if (existingUserByUsername) {
+            return res.status(400).json({ error: "Username is already taken. Please choose a different username." });
+        }
+
+        // 3. Create new unverified user record
         const passwordHash = await hashPassword(password);
         const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
         const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
@@ -113,13 +120,13 @@ app.post("/api/auth/register", async (req, res) => {
             otpExpires
         });
 
-        // Send OTP Email
-        await sendOTPEmail(user.email, otpCode);
+        // Send OTP Email directly to the user's entered email
+        await sendOTPEmail(cleanEmail, otpCode);
 
         res.json({
             requiresVerification: true,
-            email: user.email,
-            message: "Registration successful! A 6-digit OTP code has been sent to your email."
+            email: cleanEmail,
+            message: `Registration successful! A 6-digit OTP code has been sent to ${cleanEmail}.`
         });
     } catch (err) {
         res.status(500).json({ error: err.message });

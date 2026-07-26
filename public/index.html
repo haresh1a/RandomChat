@@ -439,8 +439,13 @@
             if (otpGroup) otpGroup.classList.add("hidden");
             if (resendOtpBtn) resendOtpBtn.classList.add("hidden");
             if (emailGroup) emailGroup.classList.remove("hidden");
-            if (passwordGroup) passwordGroup.classList.remove("hidden");
             if (authOtpInput) authOtpInput.value = "";
+            const emailInp = document.getElementById("auth-email");
+            const passInp = document.getElementById("auth-password");
+            const userInp = document.getElementById("auth-username");
+            if (emailInp) emailInp.value = "";
+            if (passInp) passInp.value = "";
+            if (userInp) userInp.value = "";
 
             if (isSignUpMode) {
                 if (usernameGroup) usernameGroup.classList.remove("hidden");
