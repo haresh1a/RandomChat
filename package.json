@@ -31,7 +31,6 @@
     "nodemailer": "^9.0.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.1",
     "socket.io": "^4.8.1",
     "socket.io-client": "^4.8.3",
     "vite": "^8.1.5"
