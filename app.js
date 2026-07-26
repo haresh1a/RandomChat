@@ -73,7 +73,30 @@ app.post("/api/auth/register", async (req, res) => {
 
         const existingUser = await User.findOne({ $or: [{ email: cleanEmail }, { username: username.trim() }] });
         if (existingUser) {
-            return res.status(400).json({ error: "Username or email already exists." });
+            if (!existingUser.isVerified) {
+                // Account exists but is NOT verified yet — update record & send fresh OTP
+                const passwordHash = await hashPassword(password);
+                const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+                const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+                existingUser.username = username.trim();
+                existingUser.email = cleanEmail;
+                existingUser.passwordHash = passwordHash;
+                existingUser.gender = gender || "Unspecified";
+                existingUser.otpCode = otpCode;
+                existingUser.otpExpires = otpExpires;
+                await existingUser.save();
+
+                await sendOTPEmail(existingUser.email, otpCode);
+
+                return res.json({
+                    requiresVerification: true,
+                    email: existingUser.email,
+                    message: "A new 6-digit OTP code has been sent to your email to complete verification."
+                });
+            }
+
+            return res.status(400).json({ error: "Username or email already exists. Please sign in." });
         }
 
         const passwordHash = await hashPassword(password);
@@ -82,7 +105,7 @@ app.post("/api/auth/register", async (req, res) => {
 
         const user = await User.create({
             username: username.trim(),
-            email: email.toLowerCase().trim(),
+            email: cleanEmail,
             passwordHash,
             gender: gender || "Unspecified",
             isVerified: false,
