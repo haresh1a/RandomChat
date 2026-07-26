@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useWebRTC } from "../../context/WebRTCContext.jsx";
 import { Mic, MicOff, Video as VideoIcon, VideoOff, Droplet, User } from "lucide-react";
 
@@ -12,11 +12,21 @@ export const VideoViewport = () => {
     localVideoRef,
     localCanvasRef,
     remoteVideoRef,
+    localStreamRef,
     toggleMic,
     toggleCam,
     toggleBlur,
     requestMedia
   } = useWebRTC();
+
+  useEffect(() => {
+    if (localVideoRef.current && localStreamRef?.current) {
+      if (localVideoRef.current.srcObject !== localStreamRef.current) {
+        localVideoRef.current.srcObject = localStreamRef.current;
+        localVideoRef.current.play().catch(() => {});
+      }
+    }
+  }, [localVideoRef, localStreamRef, chatState]);
 
   return (
     <div className="video-container">

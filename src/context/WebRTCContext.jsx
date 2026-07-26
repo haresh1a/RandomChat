@@ -402,6 +402,7 @@ export const WebRTCProvider = ({ children }) => {
         localVideoRef,
         localCanvasRef,
         remoteVideoRef,
+        localStreamRef,
         startMatching,
         stopMatching,
         nextPartner,
