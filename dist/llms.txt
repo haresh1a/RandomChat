@@ -1,0 +1,17 @@
+# RandomConnect
+
+> Free global 1-on-1 random chat app connecting people worldwide safely with instant matching and 18+ age verification.
+
+RandomConnect is a real-time, anonymous 1-on-1 text chat application inspired by Omegle. Users can connect with random strangers globally without registration or account creation.
+
+## Key Features
+- **Instant Random Matching**: Connect with waiting online users in seconds.
+- **100% Anonymous & Private**: No registration or personal data required.
+- **Gender Selection & 18+ Verification**: Mandatory age verification contract and optional gender preferences.
+- **Real-time Indicators**: Live typing indicators and instant skip controls.
+- **Telegram Bot**: Also available via Telegram at [RandomConnectXOBot](https://t.me/RandomConnectXOBot).
+
+## Key Pages
+- [Home Page](http://randomchat.xo.je/): Age verification, gender selection, and app introduction.
+- [Live Chat Application](http://randomchat.xo.je/chat.html): Real-time anonymous 1-on-1 chat interface.
+- [Telegram Bot](https://t.me/RandomConnectXOBot): Official Telegram bot interface.

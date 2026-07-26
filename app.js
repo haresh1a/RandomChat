@@ -1,3 +1,5 @@
+import path from "path";
+import { fileURLToPath } from "url";
 import Express from "express";
 import http from "http";
 import dotenv from "dotenv";
@@ -12,6 +14,9 @@ import apiRoutes from "./routes/api.js";
 import { registerSocketHandlers } from "./routes/sockets.js";
 
 dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // ─── App & Server Setup ───────────────────────────────────────────────────────
 
@@ -163,7 +168,8 @@ connectDB();
 
 // ─── Static Files ─────────────────────────────────────────────────────────────
 
-app.use(Express.static("public"));
+app.use(Express.static(path.join(__dirname, "dist")));
+app.use(Express.static(path.join(__dirname, "public")));
 
 // ─── Health Check ─────────────────────────────────────────────────────────────
 
@@ -179,6 +185,21 @@ app.use("/api",      apiRoutes);
 // ─── Socket.IO ────────────────────────────────────────────────────────────────
 
 registerSocketHandlers(io);
+
+// ─── SPA Route Fallback ───────────────────────────────────────────────────────
+
+app.get("*", (req, res, next) => {
+    if (req.url.startsWith("/api") || req.url.startsWith("/socket.io") || req.url === "/health") {
+        return next();
+    }
+    res.sendFile(path.join(__dirname, "dist", "index.html"), (err) => {
+        if (err) {
+            res.sendFile(path.join(__dirname, "public", "index.html"), () => {
+                next();
+            });
+        }
+    });
+});
 
 // ─── Global Error Handler ─────────────────────────────────────────────────────
 

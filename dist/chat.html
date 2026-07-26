@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-Z9X0P970RK" onerror="this.onerror=null;"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){ try { dataLayer.push(arguments); } catch(e){} }
+      try {
+        gtag('js', new Date());
+        gtag('config', 'G-Z9X0P970RK', { allow_google_signals: false });
+      } catch(e) {}
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RandomConnect - Live 1-on-1 Stranger Chat Room</title>
+    <meta name="description" content="Live 1-on-1 random stranger chat room. Connect anonymously with users worldwide on RandomConnect.">
+    <meta name="keywords" content="random chat, live chat, stranger chat, 1-on-1 chat, free chat room">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://random-chat.me/chat.html" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://random-chat.me/chat.html">
+    <meta property="og:title" content="RandomConnect - Live 1-on-1 Stranger Chat Room">
+    <meta property="og:description" content="Live 1-on-1 random stranger chat room. Connect anonymously with users worldwide on RandomConnect.">
+    <meta property="og:image" content="https://cdn-icons-png.flaticon.com/512/3845/3845696.png">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://random-chat.me/chat.html">
+    <meta name="twitter:title" content="RandomConnect - Live 1-on-1 Stranger Chat Room">
+    <meta name="twitter:description" content="Live 1-on-1 random stranger chat room. Connect anonymously with users worldwide on RandomConnect.">
+    <meta name="twitter:image" content="https://cdn-icons-png.flaticon.com/512/3845/3845696.png">
+
+    <!-- Structured Data / Schema.org -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "RandomConnect Live Chat",
+      "url": "https://random-chat.me/chat.html",
+      "applicationCategory": "SocialNetworkingApplication",
+      "operatingSystem": "All",
+      "description": "Live 1-on-1 random chat application for anonymous messaging."
+    }
+    </script>
+
+    <link rel="shortcut icon" href="https://cdn-icons-png.flaticon.com/512/3845/3845696.png" type="image/x-icon" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
+          crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Anime.js Animation Engine -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"
+            integrity="sha512-z4OUqw38qNLpn1libAN9BsoDx6nbNFio5lA6CuTp9NlK83b89hgyCVq+N5FdBJptINztxn1Z3SaKSKUS5UP60Q=="
+            crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body class="chat-body">
+    <!-- Background glows -->
+    <div class="bg-blur bg-blur-1"></div>
+    <div class="bg-blur bg-blur-2"></div>
+
+    <div class="app-layout">
+        <!-- Top Navigation -->
+        <header class="chat-topbar">
+            <h1 class="sr-only">RandomConnect Live 1-on-1 Stranger Chat</h1>
+            <div class="topbar-left">
+                <a href="index.html" class="logo-sm">
+                    <i class="fa-solid fa-comments logo-icon"></i>
+                    <span>Random<span class="highlight">Connect</span></span>
+                </a>
+                <div id="status-badge" class="status-badge waiting">
+                    <span class="status-dot"></span>
+                    <span id="status-text">Looking for a stranger...</span>
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                <button id="add-friend-btn" class="btn btn-secondary hidden" title="Add Partner as Friend">
+                    <i class="fa-solid fa-user-plus text-success"></i> <span class="hide-mobile">Add Friend</span>
+                </button>
+                <button id="open-friends-btn" class="btn btn-secondary" title="Friends List">
+                    <i class="fa-solid fa-user-group"></i> <span class="hide-mobile">Friends</span>
+                </button>
+                <button id="open-history-btn" class="btn btn-secondary hide-mobile" title="Match History">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                </button>
+                <div class="online-badge-sm">
+                    <span class="pulse-dot"></span>
+                    <span id="online-counter-chat">0 Online</span>
+                </div>
+                <button id="chat-logout-btn" class="btn btn-secondary text-danger hidden" title="Sign Out">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span class="hide-mobile">Logout</span>
+                </button>
+                <a href="index.html" class="btn btn-icon" title="Exit Chat">
+                    <i class="fa-solid fa-house"></i>
+                    <span class="hide-mobile">Home</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Main Chat & Video Area -->
+        <main class="chat-viewport">
+            <!-- Voice Call Viewport (Only shown in Voice Mode) -->
+            <div id="voice-viewport" class="voice-container hidden">
+                <div class="voice-card">
+                    <div class="voice-avatar-wrapper">
+                        <div class="voice-avatar-glow"></div>
+                        <i class="fa-solid fa-microphone-lines voice-icon"></i>
+                    </div>
+                    <h3 id="voice-partner-name">Random Voice Call</h3>
+                    <p id="voice-status-text">Connecting audio...</p>
+                    <div class="voice-controls">
+                        <button id="toggle-voice-mic-btn" class="btn-tool active" title="Mute/Unmute Mic">
+                            <i class="fa-solid fa-microphone"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WebRTC Video Viewport (Only shown in Video Mode) -->
+            <div id="video-viewport" class="video-container hidden">
+                <div class="remote-video-wrapper">
+                    <video id="remote-video" autoplay playsinline></video>
+                    <div id="video-placeholder" class="video-placeholder">
+                        <i class="fa-solid fa-user-large"></i>
+                        <p id="remote-status-text">Connecting video...</p>
+                    </div>
+                </div>
+                <!-- Local Video Preview Canvas with AI Blur -->
+                <div class="local-video-wrapper">
+                    <canvas id="local-canvas"></canvas>
+                    <video id="local-video" autoplay playsinline muted class="hidden"></video>
+                    <span id="blur-badge" class="blur-status-badge">AI Blur Active</span>
+                </div>
+
+                <!-- Video Privacy Toolbar -->
+                <div class="video-toolbar">
+                    <button id="toggle-mic-btn" class="btn-tool active" title="Mute/Unmute Mic">
+                        <i class="fa-solid fa-microphone"></i>
+                    </button>
+                    <button id="toggle-cam-btn" class="btn-tool active" title="Turn Camera On/Off">
+                        <i class="fa-solid fa-video"></i>
+                    </button>
+                    <button id="toggle-blur-btn" class="btn-tool blur-active" title="Toggle AI Face Blur">
+                        <i class="fa-solid fa-droplet"></i>
+                        <span id="blur-btn-text">Unblur Face</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="chat-messages-container" id="chat-messages">
+                <!-- Dynamic messages go here -->
+                <div class="system-card">
+                    <div class="system-card-icon"><i class="fa-solid fa-shield-cat"></i></div>
+                    <div class="system-card-content">
+                        <h3>Welcome to RandomConnect!</h3>
+                        <p>You will be paired with a random person from anywhere in the world. Remember to follow our 18+ community guidelines.</p>
+                        <div class="system-tips">
+                            <span><i class="fa-solid fa-keyboard"></i> Press <kbd>ESC</kbd> to skip partner</span>
+                            <span><i class="fa-solid fa-paper-plane"></i> Press <kbd>ENTER</kbd> to send</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Typing indicator -->
+            <div id="typing-indicator" class="typing-container hidden">
+                <div class="typing-bubble">
+                    <span class="typing-text">Stranger is typing</span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Controls -->
+        <footer class="chat-controls">
+            <form id="chat-form" class="controls-form">
+                <button type="button" id="action-btn" class="btn btn-action searching">
+                    <span id="action-btn-text">Searching...</span>
+                    <span class="btn-subtext">(ESC)</span>
+                </button>
+                <div class="input-wrapper">
+                    <input 
+                        type="text" 
+                        id="msg-input" 
+                        aria-label="Chat message input"
+                        placeholder="Say hello to stranger..." 
+                        autocomplete="off" 
+                        disabled
+                    />
+                </div>
+                <button type="submit" id="send-btn" class="btn btn-send" disabled>
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span class="hide-mobile">Send</span>
+                </button>
+            </form>
+        </footer>
+    </div>
+
+    <!-- Friends Drawer Overlay -->
+    <div id="friends-drawer" class="drawer-overlay hidden">
+        <div class="drawer-content">
+            <div class="drawer-header">
+                <h3><i class="fa-solid fa-user-group text-success"></i> My Friends</h3>
+                <button id="close-friends-btn" class="btn btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="friends-list" class="drawer-body">
+                <p class="text-muted text-center padding-20">Sign in to add strangers as friends and chat anytime.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Match History Drawer Overlay -->
+    <div id="history-drawer" class="drawer-overlay hidden">
+        <div class="drawer-content">
+            <div class="drawer-header">
+                <h3><i class="fa-solid fa-clock-rotate-left"></i> Match History</h3>
+                <button id="close-history-btn" class="btn btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="history-list" class="drawer-body">
+                <p class="text-muted text-center padding-20">Sign in to automatically save your match history.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Friend Request Toast Notification -->
+    <div id="friend-request-toast" class="toast-notification hidden">
+        <div class="toast-icon"><i class="fa-solid fa-user-plus"></i></div>
+        <div class="toast-text">
+            <h4 id="toast-username">Stranger</h4>
+            <p>wants to add you as a friend!</p>
+        </div>
+        <div class="toast-actions">
+            <button id="accept-friend-btn" class="btn btn-success btn-sm">Accept</button>
+            <button id="decline-friend-btn" class="btn btn-secondary btn-sm">Decline</button>
+        </div>
+    </div>
+
+    <!-- Direct Message Drawer Overlay -->
+    <div id="dm-drawer" class="drawer-overlay hidden">
+        <div class="drawer-content">
+            <div class="drawer-header">
+                <h3><i class="fa-solid fa-message text-primary"></i> Chat with <span id="dm-partner-name">Friend</span></h3>
+                <button id="close-dm-btn" class="btn btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="dm-messages" class="drawer-body" style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:55vh;"></div>
+            <form id="dm-form" style="display:flex;gap:8px;padding:12px 16px;border-top:1px solid rgba(255,255,255,0.08);">
+                <input id="dm-input" type="text" aria-label="Direct message input" class="msg-input" placeholder="Send a message..." maxlength="2000" autocomplete="off" style="flex:1;" />
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
