@@ -122,6 +122,7 @@ async function requestMediaPermissions() {
         if (activeMode === "video" && localVideo && localCanvas && FacePrivacyEngineClass) {
             privacyEngine = new FacePrivacyEngineClass(localVideo, localCanvas);
             privacyEngine.startProcessing();
+            privacyEngine.getCanvasStream(); // Warm up canvas stream track for WebRTC
         }
         if (remoteStatusText) remoteStatusText.textContent = "Waiting for partner video...";
         if (voiceStatusText) voiceStatusText.textContent = "Live Audio Ready";
@@ -150,6 +151,45 @@ if (toggleVoiceMicBtn) {
                 isMicActive = !isMicActive;
                 audioTrack.enabled = isMicActive;
                 toggleVoiceMicBtn.classList.toggle("active", isMicActive);
+            }
+        }
+    });
+}
+
+if (toggleCamBtn) {
+    toggleCamBtn.addEventListener("click", () => {
+        if (localStream) {
+            const videoTrack = localStream.getVideoTracks()[0];
+            if (videoTrack) {
+                isCamActive = !isCamActive;
+                videoTrack.enabled = isCamActive;
+                toggleCamBtn.classList.toggle("active", isCamActive);
+            }
+        }
+    });
+}
+
+if (toggleBlurBtn) {
+    toggleBlurBtn.addEventListener("click", async () => {
+        if (privacyEngine) {
+            const active = privacyEngine.toggleBlur();
+            toggleBlurBtn.classList.toggle("blur-active", active);
+            if (blurBtnText) blurBtnText.textContent = active ? "Unblur Face" : "Blur Face";
+            if (blurBadge) blurBadge.textContent = active ? "AI Blur Active" : "Clear Stream";
+
+            // Enforce live WebRTC track update if peer connection is active
+            if (peerConnection) {
+                const senders = peerConnection.getSenders();
+                const videoSender = senders.find(s => s.track && s.track.kind === "video");
+                const canvasStream = privacyEngine.getCanvasStream();
+                if (videoSender && canvasStream && canvasStream.getVideoTracks().length > 0) {
+                    try {
+                        await videoSender.replaceTrack(canvasStream.getVideoTracks()[0]);
+                        console.log("WebRTC video sender track updated with canvas stream!");
+                    } catch (e) {
+                        console.warn("Track replacement notice:", e);
+                    }
+                }
             }
         }
     });
