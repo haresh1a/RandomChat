@@ -99,6 +99,23 @@ const toggleVoiceMicBtn = document.getElementById("toggle-voice-mic-btn");
 
 import { FacePrivacyEngine } from "./face-blur.js";
 
+// Handle chat page Logout button
+const chatLogoutBtn = document.getElementById("chat-logout-btn");
+if (chatLogoutBtn) {
+    if (getStoredUser()) {
+        chatLogoutBtn.classList.remove("hidden");
+        chatLogoutBtn.addEventListener("click", async () => {
+            try { await fetch("/api/auth/logout", { method: "POST" }); } catch (e) {}
+            localStorage.removeItem("user_info");
+            localStorage.removeItem("user_name");
+            localStorage.removeItem("user_gender");
+            window.location.href = "index.html";
+        });
+    } else {
+        chatLogoutBtn.classList.add("hidden");
+    }
+}
+
 // Request Camera & Microphone Access explicitly
 async function requestMediaPermissions() {
     if (activeMode === "text") {
@@ -108,12 +125,15 @@ async function requestMediaPermissions() {
     }
 
     if (activeMode === "voice") {
-        if (voiceViewport) voiceViewport.classList.remove("hidden");
         if (videoViewport) videoViewport.classList.add("hidden");
+        if (voiceViewport) voiceViewport.classList.remove("hidden");
     } else if (activeMode === "video") {
-        if (videoViewport) videoViewport.classList.remove("hidden");
         if (voiceViewport) voiceViewport.classList.add("hidden");
+        if (videoViewport) videoViewport.classList.remove("hidden");
     }
+
+    // Release any previous tracks to prevent camera hardware lockup
+    stopAllLocalMediaTracks();
 
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1")) {
         const msg = `<p style="color: var(--warning);">⚠️ Camera & Mic require HTTPS connection.</p><a href="https://${window.location.host}${window.location.pathname}" class="btn btn-primary btn-sm margin-top-20">Switch to HTTPS 🔒</a>`;
@@ -123,10 +143,19 @@ async function requestMediaPermissions() {
     }
 
     try {
-        localStream = await navigator.mediaDevices.getUserMedia({
-            video: activeMode === "video" ? { width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30 } } : false,
-            audio: true
-        });
+        // Try HD constraints first
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({
+                video: activeMode === "video" ? { width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30 } } : false,
+                audio: true
+            });
+        } catch (hdErr) {
+            // Fallback to standard basic constraints if HD requested is rejected by mobile browser
+            localStream = await navigator.mediaDevices.getUserMedia({
+                video: activeMode === "video" ? true : false,
+                audio: true
+            });
+        }
 
         if (localVideo) {
             localVideo.srcObject = localStream;
@@ -139,6 +168,8 @@ async function requestMediaPermissions() {
                 privacyEngine = new FacePrivacyEngine(localVideo, localCanvas);
                 privacyEngine.startProcessing();
                 privacyEngine.getCanvasStream(); // Warm up canvas stream track for WebRTC
+            } else {
+                privacyEngine.startProcessing();
             }
         }
         if (remoteStatusText) remoteStatusText.textContent = "Waiting for partner video...";
@@ -146,8 +177,8 @@ async function requestMediaPermissions() {
     } catch (err) {
         console.warn("Media access warning:", err.message);
         const retryHtml = `
-            <p>Microphone/Camera access required for ${activeMode.toUpperCase()} mode.</p>
-            <button id="enable-media-btn" class="btn btn-primary btn-sm margin-top-20">Allow Mic / Cam</button>
+            <p style="margin-bottom: 8px;">Microphone/Camera access required for ${activeMode.toUpperCase()} mode.</p>
+            <button id="enable-media-btn" class="btn btn-primary btn-sm">Allow Mic / Cam 🎥</button>
         `;
         if (remoteStatusText) remoteStatusText.innerHTML = retryHtml;
         if (voiceStatusText) voiceStatusText.innerHTML = retryHtml;
@@ -159,6 +190,14 @@ async function requestMediaPermissions() {
 
 // Request media permissions immediately on load
 requestMediaPermissions();
+
+// Helper to stop all tracks
+function stopAllLocalMediaTracks() {
+    if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+    }
+}
 
 if (toggleVoiceMicBtn) {
     toggleVoiceMicBtn.addEventListener("click", () => {

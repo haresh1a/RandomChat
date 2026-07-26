@@ -78,9 +78,12 @@
                 <button id="pricing-btn" class="btn btn-secondary" title="View Subscription Plans">
                     <i class="fa-solid fa-crown text-warning"></i> <span class="hide-mobile">Premium</span>
                 </button>
-                <div id="auth-header-container">
+                <div id="auth-header-container" style="display: flex; align-items: center; gap: 6px;">
                     <button id="open-auth-btn" class="btn btn-secondary">
                         <i class="fa-solid fa-user"></i> <span id="auth-btn-text">Sign In</span>
+                    </button>
+                    <button id="logout-btn" class="btn btn-secondary text-danger hidden" title="Sign Out">
+                        <i class="fa-solid fa-right-from-bracket"></i> <span class="hide-mobile">Logout</span>
                     </button>
                 </div>
                 <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-telegram hide-mobile" title="Chat on Telegram">
@@ -617,7 +620,7 @@
                     if (data.user.gender) localStorage.setItem("user_gender", data.user.gender);
 
                     hideModal(authModal);
-                    if (authBtnText) authBtnText.textContent = data.user.username;
+                    updateAuthUI();
                     alert(`Welcome, ${data.user.username}! You are now signed in.`);
                     resetAuthModal();
                 } catch (err) {
@@ -628,11 +631,30 @@
             });
         }
 
-        // Check if user is already signed in (cookie validated server-side; show name from localStorage)
-        const existingName = localStorage.getItem("user_name");
-        if (existingName && authBtnText) {
-            authBtnText.textContent = existingName;
+        const logoutBtn = document.getElementById("logout-btn");
+        if (logoutBtn) {
+            logoutBtn.addEventListener("click", async () => {
+                try {
+                    await fetch("/api/auth/logout", { method: "POST" });
+                } catch (e) {}
+                localStorage.removeItem("user_info");
+                localStorage.removeItem("user_name");
+                localStorage.removeItem("user_gender");
+                window.location.reload();
+            });
         }
+
+        function updateAuthUI() {
+            const existingName = localStorage.getItem("user_name");
+            if (existingName) {
+                if (authBtnText) authBtnText.textContent = existingName;
+                if (logoutBtn) logoutBtn.classList.remove("hidden");
+            } else {
+                if (authBtnText) authBtnText.textContent = "Sign In";
+                if (logoutBtn) logoutBtn.classList.add("hidden");
+            }
+        }
+        updateAuthUI();
 
         startFlowBtn.addEventListener("click", () => {
             if (localStorage.getItem("age_verified_18") === "true" && localStorage.getItem("user_gender")) {
