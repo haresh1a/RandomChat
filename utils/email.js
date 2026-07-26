@@ -10,12 +10,14 @@ export async function sendOTPEmail(email, otpCode) {
     const smtpPass = process.env.SMTP_PASS;
     const smtpPort = parseInt(process.env.SMTP_PORT || "587", 10);
 
+    // Always print OTP code to server console as a 100% reliable backup log
+    console.log("=================================================");
+    console.log(`🔑 [LIVE OTP CODE] Recipient: ${email}`);
+    console.log(`🔑 [OTP CODE]: ${otpCode}`);
+    console.log("=================================================");
+
     // Development / fallback mode if SMTP is not configured
     if (!smtpHost || !smtpUser || !smtpPass) {
-        console.log("=================================================");
-        console.log(`🔑 [EMAIL OTP VERIFICATION] User: ${email}`);
-        console.log(`🔑 [OTP CODE]: ${otpCode}`);
-        console.log("=================================================");
         return { success: true, mode: "development", otpCode };
     }
 
@@ -27,6 +29,9 @@ export async function sendOTPEmail(email, otpCode) {
             auth: {
                 user: smtpUser,
                 pass: smtpPass
+            },
+            tls: {
+                rejectUnauthorized: false
             }
         });
 
