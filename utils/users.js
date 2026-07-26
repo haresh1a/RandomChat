@@ -1,8 +1,8 @@
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const VALID_MODES    = new Set(["text", "voice", "video"]);
-const VALID_GENDERS  = new Set(["Male", "Female", "Unspecified"]);
-const VALID_FILTERS  = new Set(["Male", "Female", "Any"]);
+const VALID_GENDERS  = new Set(["Male", "Female", "Non-binary", "Unspecified"]);
+const VALID_FILTERS  = new Set(["Male", "Female", "Non-binary", "Any"]);
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -82,9 +82,13 @@ export function matchUsers() {
             for (let j = i + 1; j < queue.length; j++) {
                 const user2 = queue[j];
 
-                // Gender preference check (bidirectional)
-                if (user1.preferredGender !== "Any" && user1.preferredGender !== user2.gender) continue;
-                if (user2.preferredGender !== "Any" && user2.preferredGender !== user1.gender) continue;
+                if (user1.id === user2.id) continue;
+
+                // Gender preference check (flexible match so users get paired instantly)
+                const matchGender1 = user1.preferredGender === "Any" || user1.preferredGender === user2.gender || user2.gender === "Unspecified";
+                const matchGender2 = user2.preferredGender === "Any" || user2.preferredGender === user1.gender || user1.gender === "Unspecified";
+
+                if (!matchGender1 || !matchGender2) continue;
 
                 // Match found — remove both from queue (higher index first to preserve lower index)
                 queue.splice(j, 1);

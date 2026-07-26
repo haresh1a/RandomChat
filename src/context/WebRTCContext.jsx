@@ -241,6 +241,11 @@ export const WebRTCProvider = ({ children }) => {
   // Start searching / matching queue
   const startMatching = useCallback(async () => {
     if (!socket) return;
+
+    if (!socket.connected) {
+      socket.connect();
+    }
+
     if (chatMode !== "text") {
       await requestMedia();
     }
@@ -249,12 +254,21 @@ export const WebRTCProvider = ({ children }) => {
     setMessages([
       { sender: "system", text: "🔍 Looking for a random partner..." }
     ]);
-    socket.emit("find-partner", {
-      gender,
-      mode: chatMode,
-      preferredGender: localStorage.getItem("preferred_gender") || "Any",
-      preferredCountry: localStorage.getItem("preferred_country") || "Any"
-    });
+
+    const emitMatch = () => {
+      socket.emit("find-partner", {
+        gender: gender || "Unspecified",
+        mode: chatMode || "text",
+        preferredGender: localStorage.getItem("preferred_gender") || "Any",
+        preferredCountry: localStorage.getItem("preferred_country") || "Any"
+      });
+    };
+
+    if (socket.connected) {
+      emitMatch();
+    } else {
+      socket.once("connect", emitMatch);
+    }
   }, [socket, chatMode, gender, requestMedia, closePeerConnection]);
 
   // Stop matching queue or end session
@@ -266,6 +280,11 @@ export const WebRTCProvider = ({ children }) => {
   // Next Partner
   const nextPartner = useCallback(async () => {
     if (!socket) return;
+
+    if (!socket.connected) {
+      socket.connect();
+    }
+
     if (chatMode !== "text") {
       await requestMedia();
     }
@@ -274,12 +293,21 @@ export const WebRTCProvider = ({ children }) => {
     setMessages([
       { sender: "system", text: "🔍 Looking for a new partner..." }
     ]);
-    socket.emit("next-partner", {
-      gender,
-      mode: chatMode,
-      preferredGender: localStorage.getItem("preferred_gender") || "Any",
-      preferredCountry: localStorage.getItem("preferred_country") || "Any"
-    });
+
+    const emitNext = () => {
+      socket.emit("next-partner", {
+        gender: gender || "Unspecified",
+        mode: chatMode || "text",
+        preferredGender: localStorage.getItem("preferred_gender") || "Any",
+        preferredCountry: localStorage.getItem("preferred_country") || "Any"
+      });
+    };
+
+    if (socket.connected) {
+      emitNext();
+    } else {
+      socket.once("connect", emitNext);
+    }
   }, [socket, chatMode, gender, requestMedia, closePeerConnection]);
 
   // Send message
