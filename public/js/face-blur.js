@@ -92,12 +92,17 @@ export class FacePrivacyEngine {
     // Detect face bounding box using available detectors
     async detectFace(timestamp) {
         if (!this.video || this.video.readyState < 2 || this.isDetecting) return;
+
+        // Throttle heavy face detection calls to ~11 FPS (every ~90ms) to eliminate CPU lag
+        const now = performance.now();
+        if (now - (this.lastDetectCallTime || 0) < 90) return;
+        this.lastDetectCallTime = now;
+
         this.isDetecting = true;
 
         let detectedBox = null;
 
         // Ensure strictly increasing timestamp for MediaPipe API
-        const now = performance.now();
         const safeTimestamp = Math.max(now, (this.lastVideoTime || 0) + 1.0);
         this.lastVideoTime = safeTimestamp;
 

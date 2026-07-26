@@ -124,7 +124,7 @@ async function requestMediaPermissions() {
 
     try {
         localStream = await navigator.mediaDevices.getUserMedia({
-            video: activeMode === "video" ? { width: { ideal: 640 }, height: { ideal: 480 } } : false,
+            video: activeMode === "video" ? { width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30 } } : false,
             audio: true
         });
 
