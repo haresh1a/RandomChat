@@ -1,6 +1,8 @@
 import Express from "express";
 import http from "http";
 import dotenv from "dotenv";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import { Server } from "socket.io";
 import messageFormat from "./utils/messages.js";
 import * as userMethods from "./utils/users.js";
@@ -14,8 +16,23 @@ const app = Express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-// Body parser
+// Security Headers & Body parser
+app.use(helmet({
+    contentSecurityPolicy: false // Allow inline scripts for demo & FontAwesome/CDNs
+}));
 app.use(Express.json());
+
+// Rate Limiter for Auth Routes
+const authRateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 15, // Limit each IP to 15 auth requests per windowMs
+    message: { error: "Too many auth attempts from this IP, please try again after 15 minutes." }
+});
+
+app.use("/api/auth/register", authRateLimiter);
+app.use("/api/auth/login", authRateLimiter);
+app.use("/api/auth/verify-otp", authRateLimiter);
+app.use("/api/auth/resend-otp", authRateLimiter);
 
 // Trust reverse proxy (Azure, Cloudflare, InfinityFree)
 app.set("trust proxy", 1);
@@ -44,11 +61,17 @@ app.post("/api/auth/register", async (req, res) => {
             return res.status(400).json({ error: "Username, email, and password are required." });
         }
 
+        const cleanEmail = email.toLowerCase().trim();
+        const isGmail = /^[a-zA-Z0-9._%+-]+@(gmail|googlemail)\.com$/i.test(cleanEmail);
+        if (!isGmail) {
+            return res.status(400).json({ error: "Only official @gmail.com email addresses are allowed for registration. Disposable/temporary emails are prohibited." });
+        }
+
         if (password.length < 6) {
             return res.status(400).json({ error: "Password must be at least 6 characters long." });
         }
 
-        const existingUser = await User.findOne({ $or: [{ email: email.toLowerCase().trim() }, { username: username.trim() }] });
+        const existingUser = await User.findOne({ $or: [{ email: cleanEmail }, { username: username.trim() }] });
         if (existingUser) {
             return res.status(400).json({ error: "Username or email already exists." });
         }
@@ -91,11 +114,6 @@ app.post("/api/auth/verify-otp", async (req, res) => {
         const user = await User.findOne({ email: email.toLowerCase().trim() });
         if (!user) {
             return res.status(404).json({ error: "User account not found." });
-        }
-
-        if (user.isVerified) {
-            const token = generateToken(user);
-            return res.json({ token, user: { id: user._id, username: user.username, email: user.email, gender: user.gender, tier: user.tier } });
         }
 
         if (user.otpCode !== otpCode.trim() || !user.otpExpires || user.otpExpires < new Date()) {
@@ -301,6 +319,17 @@ function attemptMatch() {
             if (user2.userId) {
                 MatchHistory.create({ user: user2.userId, partnerGender: user1.gender, mode: user2.mode }).catch(() => {});
             }
+        } else {
+            // Socket disconnected prior to match signal — clean up zombie pairs & re-enqueue active socket
+            userMethods.endSession(user1.id);
+            userMethods.endSession(user2.id);
+
+            if (socket1) {
+                userMethods.addToQueue(user1.id, user1.username, user1.gender, user1.mode, user1.preferredGender, user1.preferredCountry, user1.userId);
+            }
+            if (socket2) {
+                userMethods.addToQueue(user2.id, user2.username, user2.gender, user2.mode, user2.preferredGender, user2.preferredCountry, user2.userId);
+            }
         }
     }
 }
@@ -328,9 +357,13 @@ io.on("connection", (socket) => {
         
         // End previous session if any
         const session = userMethods.endSession(socket.id);
-        if (session && session.room) {
-            socket.to(session.room).emit("partner-left");
-            socket.leave(session.room);
+        if (session) {
+            if (session.partnerId) {
+                io.to(session.partnerId).emit("partner-left");
+            }
+            if (session.room) {
+                socket.leave(session.room);
+            }
         }
 
         userMethods.addToQueue(socket.id, name, userGender, mode || "text", preferredGender || "Any", preferredCountry || "Any", userId);

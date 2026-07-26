@@ -1,6 +1,10 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
+if (process.env.NODE_ENV === "production" && (!process.env.JWT_SECRET || process.env.JWT_SECRET === "randomconnect_secret_key_2026")) {
+    console.error("FATAL SECURITY ERROR: JWT_SECRET must be explicitly configured in environment variables for production!");
+}
+
 const JWT_SECRET = process.env.JWT_SECRET || "randomconnect_secret_key_2026";
 
 export async function hashPassword(password) {

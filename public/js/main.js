@@ -1,15 +1,20 @@
-// RandomConnect Client Application Engine
-let FacePrivacyEngineClass = null;
-
-// Dynamically import FacePrivacyEngine safely
-import("./face-blur.js")
-    .then((mod) => { FacePrivacyEngineClass = mod.FacePrivacyEngine; })
-    .catch(() => console.warn("Face privacy module loaded in fallback mode."));
+// Escape HTML strings to prevent Stored XSS
+function escapeHtml(str) {
+    if (!str) return "";
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
 
 // Verification checks
 const isVerified = localStorage.getItem("age_verified_18") === "true";
 const userGender = localStorage.getItem("user_gender") || "Unspecified";
 const activeMode = localStorage.getItem("chat_mode") || "text";
+const preferredGender = localStorage.getItem("preferred_gender") || "Any";
+const preferredCountry = localStorage.getItem("preferred_country") || "Any";
 
 if (!isVerified || !userGender) {
     if (window.location.pathname.includes("chat.html")) {
@@ -76,7 +81,10 @@ let isMicActive = true;
 let isCamActive = true;
 
 const rtcConfig = {
-    iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+    iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+    ]
 };
 
 const voiceViewport = document.getElementById("voice-viewport");
@@ -140,8 +148,16 @@ async function requestMediaPermissions() {
     }
 }
 
-// Request media permissions on load
-requestMediaPermissions();
+// Safely load FacePrivacyEngine before requesting media permissions
+import("./face-blur.js")
+    .then((mod) => {
+        FacePrivacyEngineClass = mod.FacePrivacyEngine;
+        requestMediaPermissions();
+    })
+    .catch(() => {
+        console.warn("Face privacy module loaded in fallback mode.");
+        requestMediaPermissions();
+    });
 
 if (toggleVoiceMicBtn) {
     toggleVoiceMicBtn.addEventListener("click", () => {
@@ -214,6 +230,8 @@ socket.on("connect", () => {
         username: "Stranger",
         gender: userGender,
         mode: activeMode,
+        preferredGender,
+        preferredCountry,
         token
     });
 });
@@ -479,7 +497,7 @@ function handleActionClick() {
         skipToNextPartner();
     } else if (currentState === "WAITING") {
         const token = localStorage.getItem("auth_token");
-        socket.emit("next-partner", { gender: userGender, mode: activeMode, token });
+        socket.emit("next-partner", { gender: userGender, mode: activeMode, preferredGender, preferredCountry, token });
     }
 }
 
@@ -496,7 +514,7 @@ function skipToNextPartner() {
     clearChatLog();
     closePeerConnection();
     const token = localStorage.getItem("auth_token");
-    socket.emit("next-partner", { gender: userGender, mode: activeMode, token });
+    socket.emit("next-partner", { gender: userGender, mode: activeMode, preferredGender, preferredCountry, token });
 }
 
 // Keyboard Shortcut: ESC key handles blur and partner skip
@@ -623,7 +641,7 @@ async function fetchFriends() {
                 <div class="friend-item">
                     <div class="friend-info">
                         <i class="fa-solid fa-user-circle"></i>
-                        <span>${f.username} (${f.gender})</span>
+                        <span>${escapeHtml(f.username)} (${escapeHtml(f.gender)})</span>
                     </div>
                     <button class="btn btn-primary btn-sm" onclick="alert('Direct chat coming soon!')">Chat</button>
                 </div>
