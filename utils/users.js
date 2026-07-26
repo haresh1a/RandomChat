@@ -84,9 +84,9 @@ export function matchUsers() {
 
                 if (user1.id === user2.id) continue;
 
-                // Gender preference check (flexible match so users get paired instantly)
-                const matchGender1 = user1.preferredGender === "Any" || user1.preferredGender === user2.gender || user2.gender === "Unspecified";
-                const matchGender2 = user2.preferredGender === "Any" || user2.preferredGender === user1.gender || user1.gender === "Unspecified";
+                // Gender preference check (bidirectional)
+                const matchGender1 = user1.preferredGender === "Any" || user1.preferredGender === user2.gender;
+                const matchGender2 = user2.preferredGender === "Any" || user2.preferredGender === user1.gender;
 
                 if (!matchGender1 || !matchGender2) continue;
 

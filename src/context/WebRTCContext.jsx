@@ -247,7 +247,11 @@ export const WebRTCProvider = ({ children }) => {
     }
 
     if (chatMode !== "text") {
-      await requestMedia();
+      try {
+        await requestMedia();
+      } catch (e) {
+        console.warn("[WebRTC] Media request non-blocking warning:", e);
+      }
     }
     closePeerConnection();
     setChatState("SEARCHING");
@@ -256,11 +260,16 @@ export const WebRTCProvider = ({ children }) => {
     ]);
 
     const emitMatch = () => {
+      const activeGender = gender || localStorage.getItem("user_gender") || "Unspecified";
+      const activeMode = chatMode || localStorage.getItem("chat_mode") || "text";
+      const prefGender = localStorage.getItem("preferred_gender") || "Any";
+      const prefCountry = localStorage.getItem("preferred_country") || "Any";
+
       socket.emit("find-partner", {
-        gender: gender || "Unspecified",
-        mode: chatMode || "text",
-        preferredGender: localStorage.getItem("preferred_gender") || "Any",
-        preferredCountry: localStorage.getItem("preferred_country") || "Any"
+        gender: activeGender,
+        mode: activeMode,
+        preferredGender: prefGender,
+        preferredCountry: prefCountry
       });
     };
 
@@ -286,7 +295,11 @@ export const WebRTCProvider = ({ children }) => {
     }
 
     if (chatMode !== "text") {
-      await requestMedia();
+      try {
+        await requestMedia();
+      } catch (e) {
+        console.warn("[WebRTC] Media request non-blocking warning:", e);
+      }
     }
     closePeerConnection();
     setChatState("SEARCHING");
@@ -295,11 +308,16 @@ export const WebRTCProvider = ({ children }) => {
     ]);
 
     const emitNext = () => {
+      const activeGender = gender || localStorage.getItem("user_gender") || "Unspecified";
+      const activeMode = chatMode || localStorage.getItem("chat_mode") || "text";
+      const prefGender = localStorage.getItem("preferred_gender") || "Any";
+      const prefCountry = localStorage.getItem("preferred_country") || "Any";
+
       socket.emit("next-partner", {
-        gender: gender || "Unspecified",
-        mode: chatMode || "text",
-        preferredGender: localStorage.getItem("preferred_gender") || "Any",
-        preferredCountry: localStorage.getItem("preferred_country") || "Any"
+        gender: activeGender,
+        mode: activeMode,
+        preferredGender: prefGender,
+        preferredCountry: prefCountry
       });
     };
 
