@@ -607,7 +607,8 @@
                     alert(`Welcome, ${data.user.username}! You are now signed in.`);
                     resetAuthModal();
                 } catch (err) {
-                    authErrorMsg.textContent = "Server connection error.";
+                    console.error("Auth submit error:", err);
+                    authErrorMsg.textContent = err.message || "Server connection error. Please ensure the backend server is running.";
                     authErrorMsg.classList.remove("hidden");
                 }
             });
