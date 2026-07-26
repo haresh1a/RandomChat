@@ -22,18 +22,29 @@ export async function sendOTPEmail(email, otpCode) {
     }
 
     try {
-        const transporter = nodemailer.createTransport({
-            host: smtpHost,
-            port: smtpPort,
-            secure: smtpPort === 465,
-            auth: {
-                user: smtpUser,
-                pass: smtpPass
-            },
-            tls: {
-                rejectUnauthorized: false
+        const isGmailService = smtpUser.toLowerCase().endsWith("@gmail.com") || smtpHost.includes("gmail");
+        const transportConfig = isGmailService
+            ? {
+                service: "gmail",
+                auth: {
+                    user: smtpUser,
+                    pass: smtpPass
+                }
             }
-        });
+            : {
+                host: smtpHost,
+                port: smtpPort,
+                secure: smtpPort === 465,
+                auth: {
+                    user: smtpUser,
+                    pass: smtpPass
+                },
+                tls: {
+                    rejectUnauthorized: false
+                }
+            };
+
+        const transporter = nodemailer.createTransport(transportConfig);
 
         const mailOptions = {
             from: process.env.SMTP_FROM || `"RandomConnect Verification" <${smtpUser}>`,
