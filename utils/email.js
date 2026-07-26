@@ -36,9 +36,10 @@ export async function sendOTPEmail(email, otpCode) {
         });
 
         const mailOptions = {
-            from: process.env.SMTP_FROM || `"RandomConnect" <${smtpUser}>`,
+            from: process.env.SMTP_FROM || `"RandomConnect Verification" <${smtpUser}>`,
             to: email,
-            subject: `🔑 Your RandomConnect Verification Code: ${otpCode}`,
+            subject: `RandomConnect Verification Code: ${otpCode}`,
+            text: `Your RandomConnect 6-digit verification code is: ${otpCode}\n\nPlease enter this code to complete your registration. This code will expire in 10 minutes.\n\nIf you did not request this verification code, please ignore this email.`,
             html: `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #1e293b; border-radius: 12px; background-color: #0f172a; color: #f8fafc;">
                     <h2 style="color: #6366f1; text-align: center;">RandomConnect Account Verification</h2>
