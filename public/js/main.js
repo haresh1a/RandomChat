@@ -164,12 +164,24 @@ if (toggleCamBtn) {
                 isCamActive = !isCamActive;
                 videoTrack.enabled = isCamActive;
                 toggleCamBtn.classList.toggle("active", isCamActive);
+
+                // Disable canvas stream video track so WebRTC stops sending video frames when camera is turned off
+                if (privacyEngine) {
+                    const canvasStream = privacyEngine.getCanvasStream();
+                    if (canvasStream && canvasStream.getVideoTracks().length > 0) {
+                        canvasStream.getVideoTracks()[0].enabled = isCamActive;
+                    }
+                }
             }
         }
     });
 }
 
 if (toggleBlurBtn) {
+    toggleBlurBtn.classList.remove("blur-active");
+    if (blurBtnText) blurBtnText.textContent = "Blur Face";
+    if (blurBadge) blurBadge.textContent = "Clear Stream";
+
     toggleBlurBtn.addEventListener("click", async () => {
         if (privacyEngine) {
             const active = privacyEngine.toggleBlur();

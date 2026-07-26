@@ -274,18 +274,23 @@ function attemptMatch() {
             socket1.join(room);
             socket2.join(room);
 
+            // Names are ONLY visible if BOTH users are signed in; if either user is a guest, both see "Stranger"
+            const bothAuthenticated = Boolean(user1.userId && user2.userId);
+            const user1PartnerName = bothAuthenticated ? (user2.username || "Stranger") : "Stranger";
+            const user2PartnerName = bothAuthenticated ? (user1.username || "Stranger") : "Stranger";
+
             socket1.emit("matched", {
-                partnerName: user2.username || "Stranger",
+                partnerName: user1PartnerName,
                 partnerGender: user2.gender,
                 mode: user1.mode,
-                partnerUserId: user2.userId,
+                partnerUserId: bothAuthenticated ? user2.userId : null,
                 isInitiator: true
             });
             socket2.emit("matched", {
-                partnerName: user1.username || "Stranger",
+                partnerName: user2PartnerName,
                 partnerGender: user1.gender,
                 mode: user2.mode,
-                partnerUserId: user1.userId,
+                partnerUserId: bothAuthenticated ? user1.userId : null,
                 isInitiator: false
             });
 

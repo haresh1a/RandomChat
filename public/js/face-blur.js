@@ -8,7 +8,7 @@ export class FacePrivacyEngine {
         this.video = videoElement;
         this.canvas = canvasElement;
         this.ctx = canvasElement ? canvasElement.getContext("2d") : null;
-        this.isBlurActive = true;
+        this.isBlurActive = false;
         this.animFrameId = null;
         this.canvasStream = null;
 
