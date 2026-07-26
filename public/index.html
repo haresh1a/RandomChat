@@ -572,14 +572,15 @@
                         if (data.requiresVerification) {
                             // Switch to OTP verification mode
                             isOtpMode = true;
+                            const targetEmail = data.email || pendingEmail;
                             if (usernameGroup) usernameGroup.classList.add("hidden");
                             if (passwordGroup) passwordGroup.classList.add("hidden");
                             if (otpGroup) otpGroup.classList.remove("hidden");
                             if (resendOtpBtn) resendOtpBtn.classList.remove("hidden");
                             authModalTitle.textContent = "Enter Verification Code";
-                            authModalSubtitle.textContent = `A 6-digit code was sent to ${pendingEmail}`;
+                            authModalSubtitle.innerHTML = `Code sent to: <b style="color: #6366f1;">${escapeHtml(targetEmail)}</b>`;
                             authSubmitBtn.textContent = "Verify & Complete";
-                            authSuccessMsg.textContent = data.error || data.message || "Please enter the 6-digit OTP code.";
+                            authSuccessMsg.textContent = data.message || `A 6-digit OTP code has been sent to ${targetEmail}.`;
                             authSuccessMsg.classList.remove("hidden");
                             return;
                         }
@@ -592,14 +593,15 @@
                     if (data.requiresVerification) {
                         // Registration success -> prompt for OTP
                         isOtpMode = true;
+                        const targetEmail = data.email || pendingEmail;
                         if (usernameGroup) usernameGroup.classList.add("hidden");
                         if (passwordGroup) passwordGroup.classList.add("hidden");
                         if (otpGroup) otpGroup.classList.remove("hidden");
                         if (resendOtpBtn) resendOtpBtn.classList.remove("hidden");
                         authModalTitle.textContent = "Verify Your Email";
-                        authModalSubtitle.textContent = `Enter the 6-digit OTP code sent to ${pendingEmail}`;
+                        authModalSubtitle.innerHTML = `Code sent to: <b style="color: #6366f1;">${escapeHtml(targetEmail)}</b>`;
                         authSubmitBtn.textContent = "Verify OTP";
-                        authSuccessMsg.textContent = data.message || "6-digit OTP code sent!";
+                        authSuccessMsg.textContent = data.message || `6-digit OTP code sent to ${targetEmail}!`;
                         authSuccessMsg.classList.remove("hidden");
                         return;
                     }
