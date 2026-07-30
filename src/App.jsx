@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import { SocketProvider } from "./context/SocketContext.jsx";
 import { WebRTCProvider } from "./context/WebRTCContext.jsx";
@@ -22,13 +22,36 @@ function AppContent() {
   const [isAgeOpen, setIsAgeOpen] = useState(false);
   const [isPricingOpen, setIsPricingOpen] = useState(false);
 
+  // ─── Back Button Support via History API ────────────────────────────────────
+  // Push a history entry when navigating to chat so the browser back button
+  // returns to the landing page instead of closing the app / going to prev site.
+  useEffect(() => {
+    const handlePopState = (e) => {
+      // User pressed browser Back — always go to landing view
+      setView("landing");
+      // Close any open modals too
+      setIsAuthOpen(false);
+      setIsGenderOpen(false);
+      setIsAgeOpen(false);
+      setIsPricingOpen(false);
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  const goToChat = () => {
+    // Push a new history state so Back has somewhere to go (returns to landing)
+    window.history.pushState({ view: "chat" }, "", window.location.href);
+    setView("chat");
+  };
+
   const handleStartMatching = () => {
     if (!gender) {
       setIsGenderOpen(true);
     } else if (!isAgeVerified) {
       setIsAgeOpen(true);
     } else {
-      setView("chat");
+      goToChat();
     }
   };
 
@@ -37,13 +60,13 @@ function AppContent() {
     if (!isAgeVerified) {
       setIsAgeOpen(true);
     } else {
-      setView("chat");
+      goToChat();
     }
   };
 
   const handleAgeConfirmed = () => {
     setIsAgeOpen(false);
-    setView("chat");
+    goToChat();
   };
 
   return (

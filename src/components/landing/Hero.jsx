@@ -42,8 +42,8 @@ export const Hero = ({ onStartMatching }) => {
           No registration required for guests. Select chat mode, toggle AI privacy face blur, and connect instantly with strangers globally.
         </p>
 
-        {/* Mode Selector Cards */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px", width: "100%", maxWidth: "520px", margin: "0 auto 24px auto" }}>
+        {/* Mode Selector Cards — uses .mode-grid CSS class with 360px breakpoint */}
+        <div className="mode-grid">
           <button
             className={`btn ${chatMode === "text" ? "btn-primary" : "btn-secondary"}`}
             style={{ flexDirection: "column", padding: "16px 10px", borderRadius: "18px", gap: "6px" }}
@@ -72,14 +72,14 @@ export const Hero = ({ onStartMatching }) => {
           </button>
         </div>
 
-        {/* Filter Controls Bar */}
-        <div style={{ display: "flex", gap: "12px", justifyContent: "center", marginBottom: "24px", flexWrap: "wrap" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(15, 23, 42, 0.6)", padding: "8px 14px", borderRadius: "14px", border: "1px solid var(--bg-card-border)" }}>
-            <span style={{ fontSize: "13px", color: "var(--text-muted)" }}>I prefer:</span>
+        {/* Filter Controls Bar — constrained pills that wrap gracefully */}
+        <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginBottom: "24px", flexWrap: "wrap", width: "100%" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(15, 23, 42, 0.6)", padding: "8px 14px", borderRadius: "14px", border: "1px solid var(--bg-card-border)", flex: "1", minWidth: "140px", maxWidth: "220px" }}>
+            <span style={{ fontSize: "13px", color: "var(--text-muted)", whiteSpace: "nowrap" }}>I prefer:</span>
             <select
               value={preferredGender}
               onChange={handleGenderChange}
-              style={{ background: "transparent", border: "none", color: "#fff", fontSize: "13px", fontWeight: "600", outline: "none", cursor: "pointer" }}
+              style={{ background: "transparent", border: "none", color: "#fff", fontSize: "13px", fontWeight: "600", outline: "none", cursor: "pointer", flex: 1, minWidth: 0 }}
             >
               <option value="Any" style={{ background: "#0f172a" }}>Any Gender</option>
               <option value="Male" style={{ background: "#0f172a" }}>Male</option>
@@ -87,12 +87,12 @@ export const Hero = ({ onStartMatching }) => {
             </select>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(15, 23, 42, 0.6)", padding: "8px 14px", borderRadius: "14px", border: "1px solid var(--bg-card-border)" }}>
-            <span style={{ fontSize: "13px", color: "var(--text-muted)" }}>Region:</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(15, 23, 42, 0.6)", padding: "8px 14px", borderRadius: "14px", border: "1px solid var(--bg-card-border)", flex: "1", minWidth: "140px", maxWidth: "220px" }}>
+            <span style={{ fontSize: "13px", color: "var(--text-muted)", whiteSpace: "nowrap" }}>Region:</span>
             <select
               value={preferredCountry}
               onChange={handleCountryChange}
-              style={{ background: "transparent", border: "none", color: "#fff", fontSize: "13px", fontWeight: "600", outline: "none", cursor: "pointer" }}
+              style={{ background: "transparent", border: "none", color: "#fff", fontSize: "13px", fontWeight: "600", outline: "none", cursor: "pointer", flex: 1, minWidth: 0 }}
             >
               <option value="Any" style={{ background: "#0f172a" }}>Global / Any</option>
               <option value="US" style={{ background: "#0f172a" }}>United States 🇺🇸</option>

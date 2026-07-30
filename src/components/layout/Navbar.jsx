@@ -28,9 +28,9 @@ export const Navbar = ({ onOpenAuth, onOpenPricing }) => {
 
         {user ? (
           <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            <span className="btn btn-secondary" title={`Signed in as ${user.username}`}>
+            <span className="btn btn-secondary" title={`Signed in as ${user.username}`} style={{ maxWidth: "140px" }}>
               <User size={16} className="text-success" />
-              <span>{user.username}</span>
+              <span className="hide-mobile" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.username}</span>
             </span>
             <button
               className="btn btn-danger-soft"

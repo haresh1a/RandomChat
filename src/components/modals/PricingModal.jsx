@@ -23,7 +23,7 @@ export const PricingModal = ({ isOpen, onClose }) => {
           Unlock gender filters, country matching, and HD priority video streams.
         </p>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "14px" }}>
           <div style={{ background: "rgba(255, 255, 255, 0.04)", border: "1px solid var(--bg-card-border)", borderRadius: "18px", padding: "18px" }}>
             <h3 style={{ fontSize: "16px", fontWeight: "700", marginBottom: "4px" }}>Free Guest</h3>
             <p style={{ fontSize: "20px", fontWeight: "800", color: "#fff", marginBottom: "12px" }}>$0 <span style={{ fontSize: "12px", fontWeight: "400", color: "var(--text-muted)" }}>/ forever</span></p>

@@ -28,10 +28,10 @@ export const GenderModal = ({ isOpen, onClose, onGenderSelected }) => {
           Helps us match you with compatible partners globally.
         </p>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(90px, 1fr))", gap: "12px" }}>
           <button
             className="btn btn-secondary"
-            style={{ flexDirection: "column", padding: "20px 10px", height: "100px", borderRadius: "18px" }}
+            style={{ flexDirection: "column", padding: "20px 10px", minHeight: "100px", borderRadius: "18px" }}
             onClick={() => handleSelect("Male")}
           >
             <Mars size={28} style={{ color: "#3b82f6" }} />
@@ -40,7 +40,7 @@ export const GenderModal = ({ isOpen, onClose, onGenderSelected }) => {
 
           <button
             className="btn btn-secondary"
-            style={{ flexDirection: "column", padding: "20px 10px", height: "100px", borderRadius: "18px" }}
+            style={{ flexDirection: "column", padding: "20px 10px", minHeight: "100px", borderRadius: "18px" }}
             onClick={() => handleSelect("Female")}
           >
             <Venus size={28} style={{ color: "#ec4899" }} />
@@ -49,7 +49,7 @@ export const GenderModal = ({ isOpen, onClose, onGenderSelected }) => {
 
           <button
             className="btn btn-secondary"
-            style={{ flexDirection: "column", padding: "20px 10px", height: "100px", borderRadius: "18px" }}
+            style={{ flexDirection: "column", padding: "20px 10px", minHeight: "100px", borderRadius: "18px" }}
             onClick={() => handleSelect("Non-binary")}
           >
             <UserCheck size={28} style={{ color: "#a855f7" }} />
