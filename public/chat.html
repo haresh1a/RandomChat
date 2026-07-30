@@ -262,17 +262,22 @@
     <script src="/socket.io/socket.io.js"></script>
     <script type="module" src="js/main.js"></script>
     <script>
-        // ─── Back Button Guard ───────────────────────────────────────────────────
-        // Push a sentinel history entry so that pressing browser Back navigates
-        // to index.html rather than closing the tab or going off-site.
-        // This is especially important on mobile where Back is a hardware key.
-        (function() {
-            // Push current page into history so we have a "forward" state
-            window.history.pushState({ page: "chat" }, "", window.location.href);
+        // ─── Back Button Guard (mobile-safe) ────────────────────────────────────
+        // Strategy: push an extra history entry on load so the browser always has
+        // a "previous" entry to go back to.  On popstate (Back pressed), we
+        // navigate to index.html instead of letting the browser close the tab.
+        //
+        // Works on: Android Chrome, iOS Safari, Samsung Internet, Firefox Mobile.
+        (function () {
+            // 1. Replace current entry with a clean URL (no stale hash)
+            history.replaceState({ page: 'chat', step: 1 }, '', location.href);
+            // 2. Push one more entry — now Back has somewhere to land
+            history.pushState({ page: 'chat', step: 2 }, '', location.href);
 
-            window.addEventListener("popstate", function(e) {
-                // User pressed Back — always go to the landing page
-                window.location.href = "index.html";
+            // 3. On Back press, always send user to the landing page
+            window.addEventListener('popstate', function (e) {
+                // Go to home page regardless of how many times back was pressed
+                window.location.replace('index.html');
             });
         })();
     </script>

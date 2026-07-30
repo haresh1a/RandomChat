@@ -131,12 +131,29 @@ html, body {
     max-width: 1280px;
     margin: 0 auto;
     padding: 16px;
-    min-height: 100vh;
+    min-height: 100dvh;       /* dvh = visible area, avoids iOS safari chrome overlap */
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     position: relative;
     z-index: 1;
+}
+/* In chat mode — take EXACTLY the visible screen, no scroll */
+.app-container.chat-mode {
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    overflow: hidden;
+    padding: 8px;             /* tighter padding in chat to maximise space */
+}
+
+/* Chat area wrapper — fills remaining space after Navbar, no vh math needed */
+.chat-area {
+    flex: 1;
+    min-height: 0;            /* critical: allows flex children to shrink */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 
 /* App Header */
@@ -204,6 +221,7 @@ html, body {
 /* Chat Viewport & Split Layout */
 .chat-viewport {
     flex: 1;
+    min-height: 0;           /* allow inner scroll without overflow */
     display: flex;
     flex-direction: column;
     background: var(--bg-card);
@@ -357,7 +375,9 @@ html, body {
 
 /* Control Bar */
 .chat-controls {
-    margin-top: 12px;
+    flex-shrink: 0;          /* never let controls get squeezed off screen */
+    margin-top: 8px;
+    padding-bottom: env(safe-area-inset-bottom, 0px); /* iOS home-bar spacing */
 }
 .controls-form {
     display: flex;
@@ -420,47 +440,60 @@ html, body {
     position: relative;
 }
 
-/* Responsive Mobile Rules */
+/* ─── Responsive Mobile ──────────────────────────────────────────────────── */
 @media (max-width: 768px) {
     .hide-mobile { display: none !important; }
 
     .app-container {
-        padding: 8px;
+        padding: 6px;
         height: 100dvh;
         max-width: 100vw;
-        overflow-x: hidden;
+        overflow: hidden;
+    }
+    /* In chat mode — maximise every pixel on small phone screens */
+    .app-container.chat-mode {
+        padding: 4px;
+        gap: 0;
     }
     .app-header {
-        padding: 8px 12px;
-        margin-bottom: 6px;
-        border-radius: 16px;
+        padding: 6px 10px;
+        margin-bottom: 4px;
+        border-radius: 14px;
+        flex-shrink: 0;
     }
-    .brand-logo { font-size: 16px; }
-    .header-actions { gap: 6px !important; }
-    .online-badge { padding: 4px 8px; font-size: 10px; }
+    .brand-logo { font-size: 15px; gap: 6px; }
+    .brand-logo-icon { font-size: 18px !important; }
+    .header-actions { gap: 5px !important; }
+    .online-badge { padding: 3px 7px; font-size: 10px; }
 
+    /* Video — shrinks proportionally on mobile */
     .video-container {
-        height: 44dvh;
-        max-height: 420px; /* Unified across both CSS files */
-        min-height: 220px;
+        height: 42dvh;
+        max-height: 420px;
+        min-height: 200px;
     }
     .local-video-wrapper {
-        top: 10px; right: 10px; bottom: auto;
-        width: 100px; height: 130px;
-        border-radius: 16px;
+        top: 8px; right: 8px; bottom: auto;
+        width: 90px; height: 120px;
+        border-radius: 14px;
     }
     .video-toolbar {
-        bottom: 12px;
-        padding: 6px 14px;
+        bottom: 10px;
+        padding: 6px 12px;
         gap: 8px;
     }
-    .btn-tool { width: 36px; height: 36px; font-size: 13px; }
-    
-    .chat-controls { margin-top: 6px; }
-    .controls-form { gap: 6px; }
-    .btn-action { min-width: 80px; padding: 10px 12px; font-size: 13px; }
-    .input-wrapper input { padding: 10px 14px; font-size: 14px; }
-    .controls-form button[type="submit"] { min-width: 44px; padding: 10px 12px; }
+    .btn-tool { width: 36px; height: 36px; }
+
+    /* Controls bar — always stays visible at bottom */
+    .chat-controls { margin-top: 4px; }
+    .controls-form { gap: 5px; }
+    .btn-action { min-width: 72px; padding: 9px 10px; font-size: 12px; }
+    .input-wrapper input { padding: 9px 12px; font-size: 14px; }
+    .controls-form button[type="submit"] { min-width: 44px; padding: 9px 12px; flex-shrink: 0; }
+
+    /* Messages take all remaining space and scroll */
+    .messages-container { padding: 12px; gap: 8px; }
+    .message-bubble { font-size: 14px; padding: 10px 14px; max-width: 85%; }
 }
 
 @media (min-width: 769px) {

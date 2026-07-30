@@ -630,7 +630,9 @@ body {
 
 /* Control Bar */
 .chat-controls {
-    margin-top: 12px;
+    flex-shrink: 0;             /* never let controls get squeezed off screen */
+    margin-top: 8px;
+    padding-bottom: env(safe-area-inset-bottom, 0px); /* iOS home-bar spacing */
 }
 .controls-form {
     display: flex;
@@ -734,9 +736,15 @@ body {
     /* Full-width responsive layout on mobile with zero side space waste */
     .app-layout {
         height: 100dvh;
-        padding: 4px 4px;
-        gap: 6px;
+        padding: 4px;
+        gap: 4px;
         max-width: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .chat-topbar {
+        flex-shrink: 0;         /* header never shrinks */
     }
 
     .chat-topbar {
@@ -760,9 +768,9 @@ body {
 
     /* Mobile Video Viewport with smooth top angles */
     .video-container {
-        height: 46dvh;
+        height: 42dvh;          /* reduced from 46 so controls always visible */
         max-height: 420px;
-        min-height: 230px;
+        min-height: 200px;
         border-radius: 20px 20px 0 0;
         overflow: hidden;
     }

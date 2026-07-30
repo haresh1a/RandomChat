@@ -6,7 +6,7 @@ import { VoiceViewport } from "./VoiceViewport.jsx";
 import { MessagesList } from "./MessagesList.jsx";
 import { ChatControls } from "./ChatControls.jsx";
 
-export const ChatViewport = () => {
+export const ChatViewport = ({ onGoHome }) => {
   const { chatMode } = useAuth();
   const { chatState, startMatching } = useWebRTC();
 
@@ -17,13 +17,15 @@ export const ChatViewport = () => {
   }, [chatState, startMatching]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "calc(100vh - 90px)", width: "100%" }}>
+    // Uses flex:1 + min-height:0 so it fills the remaining height after the Navbar
+    // without overflowing — no fixed px / vh values needed.
+    <div className="chat-area">
       <div className="chat-viewport">
         {chatMode === "video" && <VideoViewport />}
         {chatMode === "voice" && <VoiceViewport />}
         <MessagesList />
       </div>
-      <ChatControls />
+      <ChatControls onGoHome={onGoHome} />
     </div>
   );
 };
