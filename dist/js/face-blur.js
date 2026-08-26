@@ -241,15 +241,19 @@ export class FacePrivacyEngine {
                 // Detect face asynchronously
                 this.detectFace(timestamp || performance.now());
 
-                // 1. Draw full camera feed clear to canvas
+                // 1. Draw camera feed mirrored horizontally (like looking into a mirror)
                 this.ctx.save();
+                this.ctx.translate(w, 0);
+                this.ctx.scale(-1, 1);
                 this.ctx.drawImage(this.video, 0, 0, w, h);
+                this.ctx.restore();
 
                 // 2. Blur ONLY the face bounding box when active
                 if (this.isBlurActive && this.faceBox) {
                     const fb = this.faceBox;
 
-                    const cx = fb.x + fb.w / 2;
+                    // In horizontally mirrored coordinates:
+                    const cx = w - (fb.x + fb.w / 2);
                     const cy = fb.y + fb.h / 2;
                     const rx = Math.max(20, (fb.w / 2) * 1.25);
                     const ry = Math.max(25, (fb.h / 2) * 1.35);
@@ -263,17 +267,21 @@ export class FacePrivacyEngine {
                     let filterApplied = false;
                     try {
                         this.ctx.filter = "blur(26px) brightness(95%)";
+                        this.ctx.save();
+                        this.ctx.translate(w, 0);
+                        this.ctx.scale(-1, 1);
                         this.ctx.drawImage(this.video, 0, 0, w, h);
+                        this.ctx.restore();
                         filterApplied = true;
                     } catch (e) {
                         filterApplied = false;
                     }
 
                     if (!filterApplied) {
-                        const cropX = Math.max(0, cx - rx);
-                        const cropY = Math.max(0, cy - ry);
-                        const cropW = Math.min(w - cropX, rx * 2);
-                        const cropH = Math.min(h - cropY, ry * 2);
+                        const origCropX = Math.max(0, fb.x);
+                        const origCropY = Math.max(0, cy - ry);
+                        const cropW = Math.min(w - origCropX, rx * 2);
+                        const cropH = Math.min(h - origCropY, ry * 2);
 
                         if (cropW > 0 && cropH > 0) {
                             if (this.faceOffscreenCanvas && (this.faceOffscreenCanvas.width !== 16 || this.faceOffscreenCanvas.height !== 16)) {
@@ -281,9 +289,16 @@ export class FacePrivacyEngine {
                                 this.faceOffscreenCanvas.height = 16;
                             }
                             if (this.faceOffscreenCtx) {
-                                this.faceOffscreenCtx.drawImage(this.video, cropX, cropY, cropW, cropH, 0, 0, 16, 16);
+                                this.faceOffscreenCtx.save();
+                                this.faceOffscreenCtx.translate(16, 0);
+                                this.faceOffscreenCtx.scale(-1, 1);
+                                this.faceOffscreenCtx.drawImage(this.video, origCropX, origCropY, cropW, cropH, 0, 0, 16, 16);
+                                this.faceOffscreenCtx.restore();
+
+                                const drawX = Math.max(0, cx - rx);
+                                const drawY = Math.max(0, cy - ry);
                                 this.ctx.imageSmoothingEnabled = true;
-                                this.ctx.drawImage(this.faceOffscreenCanvas, 0, 0, 16, 16, cropX, cropY, cropW, cropH);
+                                this.ctx.drawImage(this.faceOffscreenCanvas, 0, 0, 16, 16, drawX, drawY, cropW, cropH);
                             }
                         }
                     }
@@ -301,8 +316,6 @@ export class FacePrivacyEngine {
                     this.ctx.stroke();
                     this.ctx.restore();
                 }
-
-                this.ctx.restore();
             } else if (this.canvas && this.ctx) {
                 const w = this.canvas.width || 300;
                 const h = this.canvas.height || 225;

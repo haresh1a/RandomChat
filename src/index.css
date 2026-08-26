@@ -279,8 +279,14 @@ html, body {
     z-index: 10;
 }
 .local-video-wrapper canvas,
+#local-canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: none;
+    -webkit-transform: none;
+}
 .local-video-wrapper video,
-#local-canvas,
 #local-video {
     width: 100%;
     height: 100%;
@@ -461,14 +467,20 @@ html, body {
     .hide-mobile { display: none !important; }
 
     .app-container {
-        padding: 6px;
-        height: 100dvh;
+        padding: 8px;
+        min-height: 100dvh;
+        height: auto;
         max-width: 100vw;
-        overflow: hidden;
+        overflow-x: hidden;
+        overflow-y: auto;
     }
-    /* In chat mode — maximise every pixel on small phone screens */
+    /* In chat mode — lock height to screen without body scroll */
     .app-container.chat-mode {
+        height: 100dvh;
+        min-height: 0;
+        max-height: 100dvh;
         padding: 4px;
+        overflow: hidden;
         gap: 0;
     }
     .app-header {

@@ -593,8 +593,14 @@ body {
     z-index: 10;
 }
 .local-video-wrapper canvas,
+#local-canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: none;
+    -webkit-transform: none;
+}
 .local-video-wrapper video,
-#local-canvas,
 #local-video {
     width: 100%;
     height: 100%;
