@@ -9,19 +9,20 @@ export const Navbar = ({ onOpenAuth, onOpenPricing, view, onGoHome }) => {
 
   return (
     <header className="app-header">
-      {/* Logo — clicking goes home when in chat */}
+      {/* Logo — clicking always goes to home */}
       <a
-        href="#"
+        href="/"
         className="brand-logo"
         onClick={(e) => {
           e.preventDefault();
-          if (view === "chat" && onGoHome) onGoHome();
+          window.location.hash = "";
+          if (onGoHome) onGoHome();
         }}
-        title={view === "chat" ? "Back to Home" : "RandomConnect"}
+        title="RandomChat Home"
       >
         <MessageSquare className="brand-logo-icon" />
         <span>
-          Random<span className="highlight">Connect</span>
+          Random<span className="highlight">Chat</span>
         </span>
       </a>
 
@@ -85,7 +86,7 @@ export const Navbar = ({ onOpenAuth, onOpenPricing, view, onGoHome }) => {
         {/* Telegram bot link — only on landing */}
         {view !== "chat" && (
           <a
-            href="http://t.me/RandomConnectXOBot"
+            href="http://t.me/RandomChatXOBot"
             target="_blank"
             rel="noreferrer"
             className="btn btn-telegram hide-mobile"

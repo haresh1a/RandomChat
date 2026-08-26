@@ -96,7 +96,7 @@ export const AuthModal = ({ isOpen, onClose }) => {
             ? "Enter Verification Code"
             : isSignUp
             ? "Create an Account"
-            : "Sign In to RandomConnect"}
+            : "Sign In to RandomChat"}
         </h2>
         <p style={{ fontSize: "14px", color: "var(--text-muted)", marginBottom: "20px" }}>
           {isOtpMode

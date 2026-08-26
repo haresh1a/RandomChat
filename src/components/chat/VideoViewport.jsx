@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useWebRTC } from "../../context/WebRTCContext.jsx";
-import { Mic, MicOff, Video as VideoIcon, VideoOff, Droplet, User } from "lucide-react";
+import { Mic, MicOff, Video as VideoIcon, VideoOff, Droplet, User, PhoneOff } from "lucide-react";
 
 export const VideoViewport = () => {
   const {
@@ -16,6 +16,7 @@ export const VideoViewport = () => {
     toggleMic,
     toggleCam,
     toggleBlur,
+    stopMatching,
     requestMedia
   } = useWebRTC();
 
@@ -79,6 +80,15 @@ export const VideoViewport = () => {
           title={isCamOn ? "Turn Camera Off" : "Turn Camera On"}
         >
           {isCamOn ? <VideoIcon size={18} /> : <VideoOff size={18} />}
+        </button>
+
+        <button
+          className="btn-tool"
+          onClick={stopMatching}
+          title="End Call / Stop"
+          style={{ background: "rgba(239, 68, 68, 0.2)", border: "1px solid rgba(239, 68, 68, 0.5)", color: "#ef4444" }}
+        >
+          <PhoneOff size={16} />
         </button>
 
         <button

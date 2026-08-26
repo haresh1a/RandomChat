@@ -11,10 +11,12 @@ export const ChatViewport = ({ onGoHome }) => {
   const { chatState, startMatching } = useWebRTC();
 
   useEffect(() => {
-    if (chatState === "IDLE") {
-      startMatching();
-    }
-  }, [chatState, startMatching]);
+    startMatching();
+    return () => {
+      // Clean up when leaving chat view
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     // Uses flex:1 + min-height:0 so it fills the remaining height after the Navbar

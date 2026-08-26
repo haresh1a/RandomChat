@@ -19,7 +19,7 @@ export const AgeModal = ({ isOpen, onConfirm, onDecline }) => {
 
         <h2 style={{ fontSize: "22px", fontWeight: "700", marginBottom: "8px" }}>18+ Age Verification</h2>
         <p style={{ fontSize: "14px", color: "var(--text-muted)", lineHeight: "1.5", marginBottom: "24px" }}>
-          RandomConnect is strictly restricted to adults aged 18 and older. By continuing, you confirm that you are at least 18 years old and agree to our Community Guidelines.
+          RandomChat is strictly restricted to adults aged 18 and older. By continuing, you confirm that you are at least 18 years old and agree to our Community Guidelines.
         </p>
 
         <div style={{ display: "flex", gap: "12px" }}>

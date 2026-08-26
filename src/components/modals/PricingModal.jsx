@@ -17,7 +17,7 @@ export const PricingModal = ({ isOpen, onClose }) => {
 
         <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
           <Crown className="text-warning" size={24} />
-          <h2 style={{ fontSize: "22px", fontWeight: "700" }}>RandomConnect Premium</h2>
+          <h2 style={{ fontSize: "22px", fontWeight: "700" }}>RandomChat Premium</h2>
         </div>
         <p style={{ fontSize: "14px", color: "var(--text-muted)", marginBottom: "20px" }}>
           Unlock gender filters, country matching, and HD priority video streams.

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FAQ — RandomChat | Frequently Asked Questions</title>
+    <meta name="description" content="Frequently asked questions about RandomChat — how it works, safety, premium features, video chat, and more.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://random-chat.me/faq" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://random-chat.me/faq">
+    <meta property="og:title" content="FAQ — RandomChat">
+    <meta property="og:description" content="Frequently asked questions about RandomChat random chat platform.">
+    <meta property="og:image" content="https://cdn-icons-png.flaticon.com/512/3845/3845696.png">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:url" content="https://random-chat.me/faq">
+    <meta name="twitter:title" content="FAQ — RandomChat">
+    <meta name="twitter:description" content="Frequently asked questions about RandomChat.">
+
+    <!-- Schema.org FAQ -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is RandomChat free to use?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes! Text chat is completely free with no registration required. Free accounts also get 30 voice calls and 30 video calls per day." }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to create an account?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No account is needed for text chat. However, registering with a Gmail address lets you save friends, view match history, and access premium features." }
+        },
+        {
+          "@type": "Question",
+          "name": "Is RandomChat safe and anonymous?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. We do not require any real personal information to start chatting. Your IP is only used for rate-limiting and is not shared. Never share personal details with strangers." }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the AI face blur feature?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Our AI face blur uses real-time face detection to blur your face by default during video calls until you choose to unblur it, protecting your privacy." }
+        }
+      ]
+    }
+    </script>
+
+    <link rel="shortcut icon" href="https://cdn-icons-png.flaticon.com/512/3845/3845696.png" type="image/x-icon" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
+          crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .faq-container {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 40px 24px 80px;
+            position: relative;
+            z-index: 1;
+        }
+        .faq-header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+        .faq-header .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 22px;
+            font-weight: 700;
+            text-decoration: none;
+            color: var(--text-main);
+            margin-bottom: 24px;
+        }
+        .faq-header .logo .highlight { color: var(--primary); }
+        .faq-header h1 {
+            font-size: clamp(26px, 5vw, 38px);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .faq-header p { color: var(--text-muted); font-size: 16px; }
+
+        .faq-section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin: 36px 0 16px;
+        }
+
+        .faq-item {
+            background: var(--bg-card);
+            border: 1px solid var(--bg-card-border);
+            border-radius: var(--radius-md);
+            margin-bottom: 12px;
+            overflow: hidden;
+            backdrop-filter: blur(16px);
+        }
+        .faq-question {
+            width: 100%;
+            background: none;
+            border: none;
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            cursor: pointer;
+            color: var(--text-main);
+            font-size: 16px;
+            font-weight: 500;
+            text-align: left;
+            transition: background 0.2s;
+        }
+        .faq-question:hover { background: rgba(99,102,241,0.06); }
+        .faq-question:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: -2px;
+        }
+        .faq-icon {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(99,102,241,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            transition: transform 0.25s, background 0.2s;
+        }
+        .faq-item.open .faq-icon { transform: rotate(45deg); background: var(--primary); color: #fff; }
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+            padding: 0 24px;
+        }
+        .faq-item.open .faq-answer {
+            max-height: 500px;
+            padding: 0 24px 20px;
+        }
+        .faq-answer p {
+            color: var(--text-muted);
+            line-height: 1.75;
+            font-size: 15px;
+        }
+        .faq-answer a { color: var(--primary); text-decoration: none; }
+        .faq-answer a:hover { text-decoration: underline; }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            font-size: 14px;
+            text-decoration: none;
+            margin-bottom: 32px;
+            transition: color 0.2s;
+        }
+        .back-link:hover { color: var(--primary); }
+
+        .cta-box {
+            background: var(--bg-card);
+            border: 1px solid var(--bg-card-border);
+            border-radius: var(--radius-lg);
+            padding: 40px 32px;
+            text-align: center;
+            margin-top: 48px;
+            backdrop-filter: blur(16px);
+        }
+        .cta-box h2 { font-size: 22px; margin-bottom: 10px; }
+        .cta-box p { color: var(--text-muted); margin-bottom: 24px; font-size: 15px; }
+
+        @media (max-width: 600px) {
+            .faq-question { padding: 16px 18px; font-size: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <a href="#main-content" class="sr-only" style="position:absolute;left:8px;top:8px;background:var(--primary);color:#fff;padding:8px 16px;border-radius:8px;z-index:9999;text-decoration:none;">Skip to content</a>
+
+    <div class="bg-blur bg-blur-1"></div>
+    <div class="bg-blur bg-blur-2"></div>
+
+    <div class="faq-container" id="main-content">
+        <a href="/" class="back-link" aria-label="Back to RandomChat home">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to RandomChat
+        </a>
+
+        <div class="faq-header">
+            <a href="/" class="logo" aria-label="RandomChat home">
+                <i class="fa-solid fa-comments" aria-hidden="true"></i>
+                Random<span class="highlight">Chat</span>
+            </a>
+            <h1>Frequently Asked Questions</h1>
+            <p>Everything you need to know about RandomChat.</p>
+        </div>
+
+        <!-- Section: Getting Started -->
+        <p class="faq-section-title"><i class="fa-solid fa-rocket" aria-hidden="true"></i> Getting Started</p>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-1">
+                Is RandomChat free to use?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-1" role="region">
+                <p>Yes! Text chat is completely free and requires no registration. Free accounts also receive <strong>30 voice calls</strong> and <strong>30 video calls</strong> per day. Premium plans start at \$5/week for unlimited calls and advanced filters.</p>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-2">
+                Do I need to create an account?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-2" role="region">
+                <p>No. You can start text chatting instantly as a guest — just select your gender, confirm you're 18+, and click <strong>Start Random Matching</strong>. Creating a free account with your Gmail lets you add friends, view match history, and subscribe to premium.</p>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-3">
+                What browsers are supported?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-3" role="region">
+                <p>RandomChat works best on modern browsers: <strong>Google Chrome</strong>, <strong>Microsoft Edge</strong>, <strong>Mozilla Firefox</strong>, and <strong>Safari</strong> (iOS 15+). For voice and video calls, a browser with WebRTC support is required. We recommend Chrome for best video call performance.</p>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-4">
+                Is there a mobile app?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-4" role="region">
+                <p>Currently RandomChat is a web app, fully optimized for mobile browsers. You can add it to your home screen as a PWA-style shortcut. We also offer a <a href="https://t.me/RandomChatXOBot" target="_blank" rel="noopener">Telegram Bot</a> for a messaging alternative.</p>
+            </div>
+        </div>
+
+        <!-- Section: Safety & Privacy -->
+        <p class="faq-section-title"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Safety &amp; Privacy</p>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-5">
+                Is RandomChat anonymous?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-5" role="region">
+                <p>Yes. Guest users need only select their gender and confirm their age — no name, email, or phone required. We do not log or record chat sessions. Your IP is used briefly for rate limiting and is not shared. Read our <a href="/privacy">Privacy Policy</a> for full details.</p>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-6">
+                What is the AI face blur feature?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-6" role="region">
+                <p>During video calls, our in-browser AI silently detects faces and applies a blur effect by default. This means a stranger cannot see your face until you choose to <strong>unblur</strong> by clicking the eye icon. The AI runs entirely in your browser — no video frames are sent to our servers.</p>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-7">
+                Are my chats recorded or stored?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-7" role="region">
+                <p><strong>No.</strong> Text messages are relayed in real time and not stored. Voice and video calls use WebRTC and may pass through our TURN server (for NAT traversal) but are never recorded or saved. When you disconnect, the conversation is gone.</p>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-8">
+                How do I report someone?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-8" role="region">
+                <p>Use the <strong>Skip / Report</strong> button during a chat session to immediately disconnect and report the user. Reports are reviewed and violators are banned. For urgent safety concerns, contact us via <a href="https://t.me/RandomChatXOBot" target="_blank" rel="noopener">@RandomChatXOBot</a>.</p>
+            </div>
+        </div>
+
+        <!-- Section: Premium -->
+        <p class="faq-section-title"><i class="fa-solid fa-crown" aria-hidden="true"></i> Premium &amp; Subscriptions</p>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-9">
+                What does Premium include?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-9" role="region">
+                <p>The <strong>Premium plan (\$5/week)</strong> includes: unlimited voice &amp; video calls, gender filter (match only Male or Female), match &amp; chat history log, and the ability to add unlimited friends. The <strong>VIP plan (\$15/month)</strong> adds country/region filtering, priority fast matching, and direct friend video calls.</p>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-10">
+                How do I pay for Premium?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-10" role="region">
+                <p>Payments are made via our <a href="https://t.me/RandomChatXOBot" target="_blank" rel="noopener">Telegram Bot</a> using <strong>Telegram Stars</strong> or <strong>cryptocurrency</strong>. Open the Premium modal on the home page and click "Pay with Crypto / Bot" to get started.</p>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-11">
+                Can I get a refund?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-11" role="region">
+                <p>All sales are generally final. If you experience a technical issue preventing you from using paid features, contact support via <a href="https://t.me/RandomChatXOBot" target="_blank" rel="noopener">@RandomChatXOBot</a> and we'll review your case. See our <a href="/terms">Terms of Service</a> for full refund policy.</p>
+            </div>
+        </div>
+
+        <!-- Section: Technical -->
+        <p class="faq-section-title"><i class="fa-solid fa-gear" aria-hidden="true"></i> Technical</p>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-12">
+                Why isn't my camera/microphone working?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-12" role="region">
+                <p>Make sure you've granted camera/microphone permissions when your browser prompts you. In Chrome, click the lock icon in the address bar → Site settings → allow Camera and Microphone. Also ensure no other application (like Zoom or Teams) is using your camera simultaneously.</p>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-13">
+                The video quality is poor — how do I improve it?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-13" role="region">
+                <p>Video quality depends on both users' internet speeds. Try: (1) switching to a faster Wi-Fi connection, (2) closing other bandwidth-heavy apps, (3) using Chrome instead of other browsers, (4) disabling the AI face blur if your device's CPU is under heavy load.</p>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-question" aria-expanded="false" aria-controls="faq-14">
+                Why can't I find a match?
+                <span class="faq-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <div class="faq-answer" id="faq-14" role="region">
+                <p>Matching speed depends on how many users are online. Check the <strong>Online counter</strong> on the home page — if fewer than 10 users are active, wait a moment or try again later. Peak usage is typically during evening hours (UTC 18:00–24:00). Premium VIP users get priority queue access.</p>
+            </div>
+        </div>
+
+        <!-- CTA -->
+        <div class="cta-box">
+            <h2>Ready to start chatting?</h2>
+            <p>No registration needed. Connect with someone new in seconds.</p>
+            <a href="/" class="btn btn-primary btn-large" aria-label="Start chatting on RandomChat">
+                <i class="fa-solid fa-play" aria-hidden="true"></i> Start Random Matching
+            </a>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('.faq-question').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const item = btn.closest('.faq-item');
+                const isOpen = item.classList.contains('open');
+                // Close all
+                document.querySelectorAll('.faq-item.open').forEach(el => {
+                    el.classList.remove('open');
+                    el.querySelector('.faq-question').setAttribute('aria-expanded', 'false');
+                });
+                // Toggle clicked
+                if (!isOpen) {
+                    item.classList.add('open');
+                    btn.setAttribute('aria-expanded', 'true');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+

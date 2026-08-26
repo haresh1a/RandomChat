@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 — Page Not Found | RandomChat</title>
+    <meta name="description" content="Oops! The page you're looking for doesn't exist. Return to RandomChat and start chatting.">
+    <meta name="robots" content="noindex, nofollow">
+
+    <link rel="shortcut icon" href="https://cdn-icons-png.flaticon.com/512/3845/3845696.png" type="image/x-icon" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
+          crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .not-found-wrap {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            position: relative;
+            z-index: 1;
+        }
+        .not-found-card {
+            background: var(--bg-card);
+            border: 1px solid var(--bg-card-border);
+            border-radius: var(--radius-lg);
+            padding: 60px 48px;
+            text-align: center;
+            max-width: 520px;
+            width: 100%;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 0 80px rgba(99,102,241,0.12);
+        }
+        .error-code {
+            font-size: clamp(80px, 16vw, 120px);
+            font-weight: 700;
+            line-height: 1;
+            background: linear-gradient(135deg, var(--primary), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+        .error-icon {
+            font-size: 48px;
+            color: var(--primary);
+            margin-bottom: 20px;
+            display: block;
+            animation: pulse-icon 2.5s ease-in-out infinite;
+        }
+        @keyframes pulse-icon {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.08); }
+        }
+        .not-found-card h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .not-found-card p {
+            color: var(--text-muted);
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 32px;
+        }
+        .not-found-links {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 32px;
+        }
+        .helpful-links {
+            border-top: 1px solid var(--bg-card-border);
+            padding-top: 24px;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .helpful-links a {
+            color: var(--text-muted);
+            font-size: 13px;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .helpful-links a:hover { color: var(--primary); }
+        .logo-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 18px;
+            font-weight: 700;
+            text-decoration: none;
+            color: var(--text-main);
+            margin-bottom: 28px;
+        }
+        .logo-link .highlight { color: var(--primary); }
+        @media (max-width: 480px) {
+            .not-found-card { padding: 40px 24px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-blur bg-blur-1"></div>
+    <div class="bg-blur bg-blur-2"></div>
+
+    <main class="not-found-wrap" role="main">
+        <div class="not-found-card">
+            <a href="/" class="logo-link" aria-label="RandomChat home">
+                <i class="fa-solid fa-comments" aria-hidden="true"></i>
+                Random<span class="highlight">Chat</span>
+            </a>
+
+            <span class="error-code" aria-label="404 error">404</span>
+
+            <i class="fa-solid fa-satellite-dish error-icon" aria-hidden="true"></i>
+
+            <h1>Lost in the Chat Void</h1>
+            <p>The page you're looking for doesn't exist or has been moved. But don't worry — there are plenty of strangers waiting to chat with you!</p>
+
+            <div class="not-found-links">
+                <a href="/" class="btn btn-primary" aria-label="Go back to RandomChat homepage">
+                    <i class="fa-solid fa-house" aria-hidden="true"></i> Go Home
+                </a>
+                <a href="/faq" class="btn btn-secondary" aria-label="View frequently asked questions">
+                    <i class="fa-solid fa-circle-question" aria-hidden="true"></i> FAQ
+                </a>
+            </div>
+
+            <div class="helpful-links" role="navigation" aria-label="Helpful links">
+                <a href="/privacy">Privacy Policy</a>
+                <a href="/terms">Terms of Service</a>
+                <a href="https://t.me/RandomChatXOBot" target="_blank" rel="noopener">
+                    <i class="fa-brands fa-telegram" aria-hidden="true"></i> Support Bot
+                </a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
+

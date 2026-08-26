@@ -115,7 +115,7 @@ export const Hero = ({ onStartMatching }) => {
           </button>
 
           <a
-            href="http://t.me/RandomConnectXOBot"
+            href="http://t.me/RandomChatXOBot"
             target="_blank"
             rel="noreferrer"
             className="btn btn-telegram"

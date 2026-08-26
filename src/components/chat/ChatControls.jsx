@@ -42,22 +42,12 @@ export const ChatControls = () => {
   return (
     <div className="chat-controls">
       <form onSubmit={handleSend} className="controls-form">
-        {chatState === "IDLE" && (
-          <button
-            type="button"
-            className="btn btn-action btn-primary"
-            onClick={startMatching}
-          >
-            <Play size={16} fill="currentColor" />
-            <span>Start</span>
-          </button>
-        )}
-
         {(chatState === "SEARCHING" || chatState === "WAITING") && (
           <button
             type="button"
             className="btn btn-action searching"
             onClick={stopMatching}
+            title="Cancel search"
           >
             <Square size={16} />
             <span>Cancel</span>
@@ -68,21 +58,23 @@ export const ChatControls = () => {
           <button
             type="button"
             className="btn btn-action connected"
-            onClick={nextPartner}
+            onClick={stopMatching}
+            title="Stop chat"
           >
             <Square size={16} />
             <span>Stop</span>
           </button>
         )}
 
-        {chatState === "DISCONNECTED" && (
+        {(chatState === "DISCONNECTED" || chatState === "IDLE") && (
           <button
             type="button"
             className="btn btn-action next-partner"
             onClick={nextPartner}
+            title="Find new partner"
           >
             <SkipForward size={16} />
-            <span>Next</span>
+            <span>New Partner</span>
           </button>
         )}
 

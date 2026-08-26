@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <!-- Google tag (gtag.js) -->
@@ -13,8 +13,8 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RandomConnect - Live 1-on-1 Stranger Chat Room</title>
-    <meta name="description" content="Live 1-on-1 random stranger chat room. Connect anonymously with users worldwide on RandomConnect.">
+    <title>RandomChat - Live 1-on-1 Stranger Chat Room</title>
+    <meta name="description" content="Live 1-on-1 random stranger chat room. Connect anonymously with users worldwide on RandomChat.">
     <meta name="keywords" content="random chat, live chat, stranger chat, 1-on-1 chat, free chat room">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://random-chat.me/chat.html" />
@@ -22,15 +22,15 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://random-chat.me/chat.html">
-    <meta property="og:title" content="RandomConnect - Live 1-on-1 Stranger Chat Room">
-    <meta property="og:description" content="Live 1-on-1 random stranger chat room. Connect anonymously with users worldwide on RandomConnect.">
+    <meta property="og:title" content="RandomChat - Live 1-on-1 Stranger Chat Room">
+    <meta property="og:description" content="Live 1-on-1 random stranger chat room. Connect anonymously with users worldwide on RandomChat.">
     <meta property="og:image" content="https://cdn-icons-png.flaticon.com/512/3845/3845696.png">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://random-chat.me/chat.html">
-    <meta name="twitter:title" content="RandomConnect - Live 1-on-1 Stranger Chat Room">
-    <meta name="twitter:description" content="Live 1-on-1 random stranger chat room. Connect anonymously with users worldwide on RandomConnect.">
+    <meta name="twitter:title" content="RandomChat - Live 1-on-1 Stranger Chat Room">
+    <meta name="twitter:description" content="Live 1-on-1 random stranger chat room. Connect anonymously with users worldwide on RandomChat.">
     <meta name="twitter:image" content="https://cdn-icons-png.flaticon.com/512/3845/3845696.png">
 
     <!-- Structured Data / Schema.org -->
@@ -38,7 +38,7 @@
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
-      "name": "RandomConnect Live Chat",
+      "name": "RandomChat Live Chat",
       "url": "https://random-chat.me/chat.html",
       "applicationCategory": "SocialNetworkingApplication",
       "operatingSystem": "All",
@@ -49,6 +49,8 @@
     <link rel="shortcut icon" href="https://cdn-icons-png.flaticon.com/512/3845/3845696.png" type="image/x-icon" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
           integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
@@ -58,51 +60,84 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"
             integrity="sha512-z4OUqw38qNLpn1libAN9BsoDx6nbNFio5lA6CuTp9NlK83b89hgyCVq+N5FdBJptINztxn1Z3SaKSKUS5UP60Q=="
             crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <style>
+        #cookie-banner {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            width: calc(100% - 32px);
+            max-width: 720px;
+            background: rgba(15,23,42,0.97);
+            border: 1px solid rgba(99,102,241,0.4);
+            border-radius: 16px;
+            padding: 18px 22px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+            animation: slideUp 0.4s ease;
+        }
+        @keyframes slideUp {
+            from { opacity:0; transform: translateX(-50%) translateY(20px); }
+            to   { opacity:1; transform: translateX(-50%) translateY(0); }
+        }
+        #cookie-banner p { flex:1; font-size:13px; color:#9ca3af; margin:0; min-width:200px; }
+        #cookie-banner a { color:#6366f1; text-decoration:none; }
+        #cookie-banner .cookie-actions { display:flex; gap:10px; flex-shrink:0; }
+        #cookie-accept-btn { background:#6366f1; color:#fff; border:none; padding:9px 20px; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer; }
+        #cookie-decline-btn { background:transparent; color:#9ca3af; border:1px solid rgba(255,255,255,0.15); padding:9px 16px; border-radius:10px; font-size:13px; cursor:pointer; }
+    </style>
 </head>
 <body class="chat-body">
     <!-- Background glows -->
-    <div class="bg-blur bg-blur-1"></div>
-    <div class="bg-blur bg-blur-2"></div>
+    <div class="bg-blur bg-blur-1" aria-hidden="true"></div>
+    <div class="bg-blur bg-blur-2" aria-hidden="true"></div>
+
 
     <div class="app-layout">
         <!-- Top Navigation -->
         <header class="chat-topbar">
-            <h1 class="sr-only">RandomConnect Live 1-on-1 Stranger Chat</h1>
+            <h1 class="sr-only">RandomChat Live 1-on-1 Stranger Chat</h1>
             <div class="topbar-left">
-                <a href="index.html" class="logo-sm">
-                    <i class="fa-solid fa-comments logo-icon"></i>
-                    <span>Random<span class="highlight">Connect</span></span>
+                <a href="/" class="logo-sm" aria-label="Return to RandomChat home page">
+                    <i class="fa-solid fa-comments logo-icon" aria-hidden="true"></i>
+                    <span>Random<span class="highlight">Chat</span></span>
                 </a>
-                <div id="status-badge" class="status-badge waiting">
-                    <span class="status-dot"></span>
+                <div id="status-badge" class="status-badge waiting" aria-live="polite">
+                    <span class="status-dot" aria-hidden="true"></span>
                     <span id="status-text">Looking for a stranger...</span>
                 </div>
             </div>
 
             <div class="topbar-right">
-                <button id="add-friend-btn" class="btn btn-secondary hidden" title="Add Partner as Friend">
-                    <i class="fa-solid fa-user-plus text-success"></i> <span class="hide-mobile">Add Friend</span>
+                <button id="add-friend-btn" class="btn btn-secondary hidden" title="Add Partner as Friend" aria-label="Add current stranger as a friend">
+                    <i class="fa-solid fa-user-plus text-success" aria-hidden="true"></i> <span class="hide-mobile">Add Friend</span>
                 </button>
-                <button id="open-friends-btn" class="btn btn-secondary" title="Friends List">
-                    <i class="fa-solid fa-user-group"></i> <span class="hide-mobile">Friends</span>
+                <button id="open-friends-btn" class="btn btn-secondary" title="Friends List" aria-label="Open friends list">
+                    <i class="fa-solid fa-user-group" aria-hidden="true"></i> <span class="hide-mobile">Friends</span>
                 </button>
-                <button id="open-history-btn" class="btn btn-secondary hide-mobile" title="Match History">
-                    <i class="fa-solid fa-clock-rotate-left"></i>
+                <button id="open-history-btn" class="btn btn-secondary hide-mobile" title="Match History" aria-label="View match history">
+                    <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
                 </button>
-                <div class="online-badge-sm">
-                    <span class="pulse-dot"></span>
+                <div class="online-badge-sm" aria-live="polite" aria-label="Users online">
+                    <span class="pulse-dot" aria-hidden="true"></span>
                     <span id="online-counter-chat">0 Online</span>
                 </div>
-                <button id="chat-logout-btn" class="btn btn-secondary text-danger hidden" title="Sign Out">
-                    <i class="fa-solid fa-right-from-bracket"></i>
+                <button id="chat-logout-btn" class="btn btn-secondary text-danger hidden" title="Sign Out" aria-label="Sign out of your account">
+                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
                     <span class="hide-mobile">Logout</span>
                 </button>
-                <a href="index.html" class="btn btn-icon" title="Exit Chat">
-                    <i class="fa-solid fa-house"></i>
+                <a href="/" class="btn btn-icon" title="Exit Chat" aria-label="Exit chat and return home">
+                    <i class="fa-solid fa-house" aria-hidden="true"></i>
                     <span class="hide-mobile">Home</span>
                 </a>
             </div>
         </header>
+
 
         <!-- Main Chat & Video Area -->
         <main class="chat-viewport">
@@ -111,13 +146,16 @@
                 <div class="voice-card">
                     <div class="voice-avatar-wrapper">
                         <div class="voice-avatar-glow"></div>
-                        <i class="fa-solid fa-microphone-lines voice-icon"></i>
+                        <i class="fa-solid fa-microphone-lines voice-icon" aria-hidden="true"></i>
                     </div>
                     <h3 id="voice-partner-name">Random Voice Call</h3>
                     <p id="voice-status-text">Connecting audio...</p>
                     <div class="voice-controls">
-                        <button id="toggle-voice-mic-btn" class="btn-tool active" title="Mute/Unmute Mic">
-                            <i class="fa-solid fa-microphone"></i>
+                        <button id="toggle-voice-mic-btn" class="btn-tool active" title="Mute/Unmute Mic" aria-label="Mute or unmute microphone">
+                            <i class="fa-solid fa-microphone" aria-hidden="true"></i>
+                        </button>
+                        <button id="end-call-btn" class="btn-tool btn-end-call" title="End Call" aria-label="End voice call and find next partner" style="background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.5);color:#ef4444;">
+                            <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -141,14 +179,17 @@
 
                 <!-- Video Privacy Toolbar -->
                 <div class="video-toolbar">
-                    <button id="toggle-mic-btn" class="btn-tool active" title="Mute/Unmute Mic">
-                        <i class="fa-solid fa-microphone"></i>
+                    <button id="toggle-mic-btn" class="btn-tool active" title="Mute/Unmute Mic" aria-label="Mute or unmute microphone">
+                        <i class="fa-solid fa-microphone" aria-hidden="true"></i>
                     </button>
-                    <button id="toggle-cam-btn" class="btn-tool active" title="Turn Camera On/Off">
-                        <i class="fa-solid fa-video"></i>
+                    <button id="toggle-cam-btn" class="btn-tool active" title="Turn Camera On/Off" aria-label="Turn camera on or off">
+                        <i class="fa-solid fa-video" aria-hidden="true"></i>
                     </button>
-                    <button id="toggle-blur-btn" class="btn-tool blur-active" title="Toggle AI Face Blur">
-                        <i class="fa-solid fa-droplet"></i>
+                    <button id="end-video-call-btn" class="btn-tool" title="End Call" aria-label="End video call and find next partner" style="background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.5);color:#ef4444;">
+                        <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
+                    </button>
+                    <button id="toggle-blur-btn" class="btn-tool blur-active" title="Toggle AI Face Blur" aria-label="Toggle AI face blur">
+                        <i class="fa-solid fa-droplet" aria-hidden="true"></i>
                         <span id="blur-btn-text">Unblur Face</span>
                     </button>
                 </div>
@@ -159,7 +200,7 @@
                 <div class="system-card">
                     <div class="system-card-icon"><i class="fa-solid fa-shield-cat"></i></div>
                     <div class="system-card-content">
-                        <h3>Welcome to RandomConnect!</h3>
+                        <h3>Welcome to RandomChat!</h3>
                         <p>You will be paired with a random person from anywhere in the world. Remember to follow our 18+ community guidelines.</p>
                         <div class="system-tips">
                             <span><i class="fa-solid fa-keyboard"></i> Press <kbd>ESC</kbd> to skip partner</span>
@@ -261,5 +302,62 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script type="module" src="js/main.js"></script>
+    <script>
+        // ─── Navigation Cleanup ────────────────────────────────────────────────
+        // Clean up media streams and peer connections when leaving the page
+        // via back button, forward button, home button, or any navigation.
+        window.addEventListener('beforeunload', function () {
+            // Signal server that we're leaving
+            try {
+                if (typeof socket !== 'undefined' && socket && socket.connected) {
+                    socket.emit('next-partner-cancel');
+                    socket.disconnect();
+                }
+            } catch(e) {}
+        });
+
+        // ─── Logo click: always go to home ────────────────────────────────────
+        var logoLink = document.querySelector('.logo-sm');
+        if (logoLink) {
+            logoLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = '/';
+            });
+        }
+    </script>
+
+    <!-- Cookie Consent Banner -->
+    <div id="cookie-banner" role="dialog" aria-label="Cookie consent" style="display:none;">
+        <p>
+            <i class="fa-solid fa-cookie-bite" aria-hidden="true"></i>
+            We use cookies for authentication and analytics.
+            <a href="/privacy" aria-label="Read our Privacy Policy">Privacy Policy</a>
+        </p>
+        <div class="cookie-actions">
+            <button id="cookie-accept-btn" aria-label="Accept cookies">Accept</button>
+            <button id="cookie-decline-btn" aria-label="Decline non-essential cookies">Decline</button>
+        </div>
+    </div>
+    <script>
+        (function() {
+            var banner = document.getElementById('cookie-banner');
+            var consent = localStorage.getItem('cookie_consent');
+            if (!consent && banner) banner.style.display = 'flex';
+            var acceptBtn = document.getElementById('cookie-accept-btn');
+            var declineBtn = document.getElementById('cookie-decline-btn');
+            if (acceptBtn) acceptBtn.addEventListener('click', function() {
+                localStorage.setItem('cookie_consent', 'accepted');
+                banner.style.display = 'none';
+            });
+            if (declineBtn) declineBtn.addEventListener('click', function() {
+                localStorage.setItem('cookie_consent', 'declined');
+                banner.style.display = 'none';
+                try { window['ga-disable-G-Z9X0P970RK'] = true; } catch(e) {}
+            });
+        })();
+    </script>
 </body>
 </html>
+
+
+

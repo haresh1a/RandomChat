@@ -308,10 +308,18 @@ export const WebRTCProvider = ({ children }) => {
 
   // Stop matching queue or end session
   const stopMatching = useCallback(() => {
+    if (socket && socket.connected) {
+      socket.emit("cancel-search");
+      socket.emit("next-partner-cancel");
+    }
     closePeerConnection();
     stopLocalTracks();
-    setChatState("IDLE");
-  }, [closePeerConnection, stopLocalTracks]);
+    setChatState("DISCONNECTED");
+    setMessages((prev) => [
+      ...prev,
+      { sender: "system", text: "⏹ Chat stopped. Click 'New Partner' to search again." }
+    ]);
+  }, [socket, closePeerConnection, stopLocalTracks]);
 
   // Next Partner
   const nextPartner = useCallback(() => {

@@ -48,6 +48,17 @@ body {
     position: relative;
 }
 
+/* Background Blur Glow Lights (shared between index.html and chat.html) */
+.bg-blur {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    z-index: 0;
+    pointer-events: none;
+}
+.bg-blur-1 { width: 380px; height: 380px; background: rgba(99, 102, 241, 0.22); top: -100px; left: -100px; }
+.bg-blur-2 { width: 380px; height: 380px; background: rgba(168, 85, 247, 0.2); bottom: -100px; right: -100px; }
+
 /* Utilities */
 .hidden { display: none !important; }
 .sr-only {
@@ -184,6 +195,21 @@ body {
     font-size: 13px;
     font-weight: 600;
 }
+
+/* Compact badge for chat topbar */
+.online-badge-sm {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    padding: 4px 10px;
+    border-radius: 20px;
+    color: var(--success);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
 .pulse-dot {
     width: 8px;
     height: 8px;
@@ -197,6 +223,18 @@ body {
     70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
     100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
+
+.landing-footer {
+    text-align: center;
+    padding: 20px 16px;
+    color: var(--text-muted);
+    font-size: 12px;
+    border-top: 1px solid var(--bg-card-border);
+    margin-top: auto;
+    line-height: 1.6;
+}
+.landing-footer a { color: #24A1DE; text-decoration: none; }
+.landing-footer a:hover { text-decoration: underline; }
 
 .landing-main {
     flex: 1;
@@ -592,7 +630,9 @@ body {
 
 /* Control Bar */
 .chat-controls {
-    margin-top: 12px;
+    flex-shrink: 0;             /* never let controls get squeezed off screen */
+    margin-top: 8px;
+    padding-bottom: env(safe-area-inset-bottom, 0px); /* iOS home-bar spacing */
 }
 .controls-form {
     display: flex;
@@ -610,9 +650,13 @@ body {
 .btn-action.confirm-stop { background: #b91c1c; color: #fff; animation: pulse 1s infinite; }
 .btn-action.next-partner { background: var(--primary); color: #fff; }
 
-.input-wrapper { flex: 1; }
+.input-wrapper { 
+    flex: 1;
+    min-width: 0; /* Prevent flex overflow on mobile */
+}
 .input-wrapper input {
     width: 100%;
+    min-width: 0; /* Prevent input overflow on mobile */
     background: var(--bg-input);
     border: 1px solid var(--bg-card-border);
     color: #fff;
@@ -692,9 +736,15 @@ body {
     /* Full-width responsive layout on mobile with zero side space waste */
     .app-layout {
         height: 100dvh;
-        padding: 4px 4px;
-        gap: 6px;
+        padding: 4px;
+        gap: 4px;
         max-width: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .chat-topbar {
+        flex-shrink: 0;         /* header never shrinks */
     }
 
     .chat-topbar {
@@ -718,9 +768,9 @@ body {
 
     /* Mobile Video Viewport with smooth top angles */
     .video-container {
-        height: 46dvh;
+        height: 42dvh;          /* reduced from 46 so controls always visible */
         max-height: 420px;
-        min-height: 230px;
+        min-height: 200px;
         border-radius: 20px 20px 0 0;
         overflow: hidden;
     }
@@ -804,6 +854,7 @@ body {
     .btn-send {
         padding: 10px 16px;
         border-radius: 14px;
+        min-width: 44px; /* Ensure send button is always tappable */
     }
 
     /* Landing Page Mobile Layout */
