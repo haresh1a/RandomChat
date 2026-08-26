@@ -149,6 +149,20 @@ export function registerSocketHandlers(io) {
             attemptMatch(io);
         });
 
+        // ── cancel-search ───────────────────────────────────────────────────
+
+        socket.on("cancel-search", () => {
+            userMethods.removeFromQueue(socket.id);
+        });
+
+        // ── next-partner-cancel / leave ─────────────────────────────────────
+
+        socket.on("next-partner-cancel", () => {
+            userMethods.removeFromQueue(socket.id);
+            const session = userMethods.endSession(socket.id);
+            if (session?.partnerId) io.to(session.partnerId).emit("partner-left");
+        });
+
         // ── chat-message ─────────────────────────────────────────────────────
 
         socket.on("chat-message", (msg) => {

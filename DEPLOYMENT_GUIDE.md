@@ -843,5 +843,5 @@ git push origin main
 
 ---
 
-*Guide created for RandomConnect project deployment — applicable to any Node.js, Python, or static web app.*
+*Guide created for RandomChat project deployment — applicable to any Node.js, Python, or static web app.*
 *Version: 1.0 | Last Updated: 2026-07-23*

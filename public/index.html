@@ -13,8 +13,8 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RandomConnect - Free Global Random 1-on-1 Chat (18+)</title>
-    <meta name="description" content="RandomConnect is a free, anonymous global 1-on-1 random chat platform. Connect instantly with strangers worldwide with 18+ verification and optional gender selection.">
+    <title>RandomChat - Free Global Random 1-on-1 Chat (18+)</title>
+    <meta name="description" content="RandomChat is a free, anonymous global 1-on-1 random chat platform. Connect instantly with strangers worldwide with 18+ verification and optional gender selection.">
     <meta name="keywords" content="random chat, omegle alternative, stranger chat, 1-on-1 chat, free anonymous chat, talk to strangers">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://random-chat.me/" />
@@ -22,14 +22,14 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://random-chat.me/">
-    <meta property="og:title" content="RandomConnect - Free Global Random 1-on-1 Chat (18+)">
+    <meta property="og:title" content="RandomChat - Free Global Random 1-on-1 Chat (18+)">
     <meta property="og:description" content="Instant 1-on-1 random chat with strangers anywhere in the world. 100% anonymous, fast, and free.">
     <meta property="og:image" content="https://cdn-icons-png.flaticon.com/512/3845/3845696.png">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://random-chat.me/">
-    <meta name="twitter:title" content="RandomConnect - Free Global Random 1-on-1 Chat (18+)">
+    <meta name="twitter:title" content="RandomChat - Free Global Random 1-on-1 Chat (18+)">
     <meta name="twitter:description" content="Instant 1-on-1 random chat with strangers anywhere in the world. 100% anonymous, fast, and free.">
     <meta name="twitter:image" content="https://cdn-icons-png.flaticon.com/512/3845/3845696.png">
 
@@ -38,7 +38,7 @@
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
-      "name": "RandomConnect",
+      "name": "RandomChat",
       "url": "https://random-chat.me/",
       "applicationCategory": "SocialNetworkingApplication",
       "operatingSystem": "All",
@@ -157,10 +157,10 @@
 
     <div class="landing-container">
         <header class="landing-header">
-            <div class="logo">
+            <a href="/" class="logo" style="text-decoration:none; color:inherit;">
                 <i class="fa-solid fa-comments logo-icon" aria-hidden="true"></i>
-                <span>Random<span class="highlight">Connect</span></span>
-            </div>
+                <span>Random<span class="highlight">Chat</span></span>
+            </a>
             <div class="header-actions" style="display: flex; align-items: center; gap: 10px;">
                 <button id="pricing-btn" class="btn btn-secondary" title="View Subscription Plans" aria-label="View Premium Subscription Plans">
                     <i class="fa-solid fa-crown text-warning" aria-hidden="true"></i> <span class="hide-mobile">Premium</span>
@@ -173,7 +173,7 @@
                         <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> <span class="hide-mobile">Logout</span>
                     </button>
                 </div>
-                <a href="http://t.me/RandomConnectXOBot" target="_blank" rel="noopener" class="btn btn-telegram hide-mobile" title="Chat on Telegram" aria-label="Open RandomConnect Telegram Bot">
+                <a href="http://t.me/RandomChatXOBot" target="_blank" rel="noopener" class="btn btn-telegram hide-mobile" title="Chat on Telegram" aria-label="Open RandomChat Telegram Bot">
                     <i class="fa-brands fa-telegram" aria-hidden="true"></i> <span>Bot</span>
                 </a>
                 <div class="online-badge" aria-live="polite" aria-label="Users online">
@@ -228,7 +228,7 @@
                     <button id="start-chat-flow-btn" class="btn btn-primary btn-large">
                         <i class="fa-solid fa-play"></i> Start Random Matching
                     </button>
-                    <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-telegram btn-large">
+                    <a href="http://t.me/RandomChatXOBot" target="_blank" class="btn btn-telegram btn-large">
                         <i class="fa-brands fa-telegram"></i> Open Telegram Bot
                     </a>
                 </div>
@@ -236,10 +236,10 @@
         </main>
 
         <footer class="landing-footer">
-            <p>&copy; 2026 RandomConnect. By entering, you agree to our <a href="/terms" style="color:var(--primary);text-decoration:none;">Terms of Service</a> &amp; 18+ Community Guidelines. |
+            <p>&copy; 2026 RandomChat. By entering, you agree to our <a href="/terms" style="color:var(--primary);text-decoration:none;">Terms of Service</a> &amp; 18+ Community Guidelines. |
                 <a href="/privacy" style="color:var(--text-muted);text-decoration:none;">Privacy</a> |
                 <a href="/faq" style="color:var(--text-muted);text-decoration:none;">FAQ</a> |
-                <a href="http://t.me/RandomConnectXOBot" target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i> @RandomConnectXOBot</a>
+                <a href="http://t.me/RandomChatXOBot" target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i> @RandomChatXOBot</a>
             </p>
         </footer>
     </div>
@@ -297,7 +297,7 @@
             </div>
             
             <div class="modal-body">
-                <p class="modal-subtitle">You must be 18 years of age or older to enter RandomConnect.</p>
+                <p class="modal-subtitle">You must be 18 years of age or older to enter RandomChat.</p>
                 <div class="terms-box">
                     <h4>Community Terms & Guidelines:</h4>
                     <ul>
@@ -325,7 +325,7 @@
                 <i class="fa-solid fa-ban"></i>
             </div>
             <h2>Access Restricted</h2>
-            <p>Sorry, you must be 18 years or older to use RandomConnect.</p>
+            <p>Sorry, you must be 18 years or older to use RandomChat.</p>
             <div class="modal-footer justify-center">
                 <button id="retry-age-btn" class="btn btn-secondary">Back to Landing</button>
             </div>
@@ -339,7 +339,7 @@
                 <div class="modal-icon-wrapper primary">
                     <i class="fa-solid fa-user-lock"></i>
                 </div>
-                <h2 id="auth-modal-title">Sign In to RandomConnect</h2>
+                <h2 id="auth-modal-title">Sign In to RandomChat</h2>
                 <p class="modal-subtitle" id="auth-modal-subtitle">Unlock Friends list, Match History, and Premium Filters.</p>
             </div>
             <form id="auth-form" class="modal-body">
@@ -419,7 +419,7 @@
                         <li><i class="fa-solid fa-check text-success"></i> <b>Match & Chat History Log</b></li>
                         <li><i class="fa-solid fa-check text-success"></i> <b>Add Unlimited Friends</b></li>
                     </ul>
-                    <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-primary full-width">
+                    <a href="http://t.me/RandomChatXOBot" target="_blank" class="btn btn-primary full-width">
                         <i class="fa-brands fa-bitcoin"></i> Pay with Crypto / Bot
                     </a>
                 </div>
@@ -434,7 +434,7 @@
                         <li><i class="fa-solid fa-check text-success"></i> <b>Priority Fast Matching</b></li>
                         <li><i class="fa-solid fa-check text-success"></i> <b>Direct Friend Video Calls</b></li>
                     </ul>
-                    <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-telegram full-width">
+                    <a href="http://t.me/RandomChatXOBot" target="_blank" class="btn btn-telegram full-width">
                         <i class="fa-solid fa-wallet"></i> Pay with Crypto / Bot
                     </a>
                 </div>
@@ -568,7 +568,7 @@
                 authToggleBtn.textContent = "Sign In";
             } else {
                 if (usernameGroup) usernameGroup.classList.add("hidden");
-                authModalTitle.textContent = "Sign In to RandomConnect";
+                authModalTitle.textContent = "Sign In to RandomChat";
                 authSubmitBtn.textContent = "Sign In";
                 authToggleText.textContent = "Don't have an account?";
                 authToggleBtn.textContent = "Sign Up";
@@ -818,3 +818,4 @@
     </script>
 </body>
 </html>
+

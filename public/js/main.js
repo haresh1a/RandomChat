@@ -476,8 +476,8 @@ function setChatState(newState) {
         statusBadge.className = "status-badge waiting";
         statusText.textContent = "Looking for a stranger...";
         actionBtn.className = "btn btn-action searching";
-        actionBtnText.textContent = "Searching...";
-        actionBtn.disabled = true;
+        actionBtnText.textContent = "Cancel";
+        actionBtn.disabled = false;   // ← FIXED: allow cancel during search
         if (msgInput) { msgInput.disabled = true; msgInput.value = ""; }
         if (sendBtn) sendBtn.disabled = true;
     } else if (newState === "CONNECTED") {
@@ -520,6 +520,34 @@ function setChatState(newState) {
     }
 }
 
+// Wire End Call buttons (voice + video viewports)
+const endCallBtn = document.getElementById("end-call-btn");
+const endVideoCallBtn = document.getElementById("end-video-call-btn");
+
+function endCallDirectly() {
+    if (currentState === "CONNECTED") {
+        socket.emit("next-partner-cancel");
+        closePeerConnection();
+        setChatState("DISCONNECTED");
+        addSystemNotice("Call ended. Press New Partner to start another chat.");
+    } else if (currentState === "WAITING") {
+        socket.emit("cancel-search");
+        closePeerConnection();
+        setChatState("DISCONNECTED");
+        addSystemNotice("Search cancelled. Press New Partner to try again.");
+    } else {
+        skipToNextPartner();
+    }
+}
+
+if (endCallBtn) {
+    endCallBtn.addEventListener("click", () => endCallDirectly());
+}
+if (endVideoCallBtn) {
+    endVideoCallBtn.addEventListener("click", () => endCallDirectly());
+}
+
+
 function updateConnectedStatusText() {
     const genderSymbol = activePartnerGender === "Male" ? " ♂" : activePartnerGender === "Female" ? " ♀" : "";
     statusBadge.className = "status-badge connected";
@@ -545,7 +573,12 @@ function handleActionClick() {
     } else if (currentState === "DISCONNECTED") {
         skipToNextPartner();
     } else if (currentState === "WAITING") {
-        socket.emit("next-partner", { gender: userGender, mode: activeMode, preferredGender, preferredCountry });
+        // Cancel the search — stop looking and go back to idle
+        socket.emit("cancel-search");
+        clearChatLog();
+        closePeerConnection();
+        setChatState("DISCONNECTED");
+        addSystemNotice("Search cancelled. Press New Partner to try again.");
     }
 }
 
