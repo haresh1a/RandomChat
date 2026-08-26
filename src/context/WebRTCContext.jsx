@@ -38,8 +38,15 @@ export const WebRTCProvider = ({ children }) => {
   // Stop local media tracks safely
   const stopLocalTracks = useCallback(() => {
     if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((track) => track.stop());
+      localStreamRef.current.getTracks().forEach((track) => {
+        try {
+          track.stop();
+        } catch (e) {}
+      });
       localStreamRef.current = null;
+    }
+    if (localVideoRef.current) {
+      localVideoRef.current.srcObject = null;
     }
   }, []);
 
@@ -413,6 +420,8 @@ export const WebRTCProvider = ({ children }) => {
         localStreamRef,
         startMatching,
         stopMatching,
+        stopLocalTracks,
+        closePeerConnection,
         nextPartner,
         sendMessage,
         sendTyping,

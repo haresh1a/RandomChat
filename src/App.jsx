@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import { SocketProvider } from "./context/SocketContext.jsx";
 import { WebRTCProvider } from "./context/WebRTCContext.jsx";
@@ -12,8 +12,11 @@ import { GenderModal } from "./components/modals/GenderModal.jsx";
 import { AgeModal } from "./components/modals/AgeModal.jsx";
 import { PricingModal } from "./components/modals/PricingModal.jsx";
 
+import { useWebRTC } from "./context/WebRTCContext.jsx";
+
 function AppContent() {
   const { isAgeVerified, gender } = useAuth();
+  const { stopMatching, stopLocalTracks, closePeerConnection } = useWebRTC();
 
   // ─── Hash-based view routing ────────────────────────────────────────────────
   // We use the URL hash (#chat / #home) as the source of truth for the current
@@ -31,13 +34,21 @@ function AppContent() {
   const [isAgeOpen, setIsAgeOpen]       = useState(false);
   const [isPricingOpen, setIsPricingOpen] = useState(false);
 
+  // Stop camera, mic, and matching when returning to landing
+  const cleanupMediaAndChat = useCallback(() => {
+    if (stopMatching) stopMatching();
+    if (stopLocalTracks) stopLocalTracks();
+    if (closePeerConnection) closePeerConnection();
+  }, [stopMatching, stopLocalTracks, closePeerConnection]);
+
   // Listen for hash changes (fires on Back / Forward button reliably on mobile)
   useEffect(() => {
     const onHashChange = () => {
       const next = getViewFromHash();
       setView(next);
-      // Close any open modals when navigating back
+      // Close any open modals and release camera/mic when navigating back to home
       if (next === "landing") {
+        cleanupMediaAndChat();
         setIsAuthOpen(false);
         setIsGenderOpen(false);
         setIsAgeOpen(false);
@@ -46,7 +57,7 @@ function AppContent() {
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
+  }, [cleanupMediaAndChat]);
 
   // Navigate to chat — sets hash which pushes a real browser history entry
   const goToChat = () => {
@@ -54,8 +65,9 @@ function AppContent() {
     setView("chat");
   };
 
-  // Navigate to landing — clears hash (Back-safe)
+  // Navigate to landing — clears hash (Back-safe) and releases camera/mic
   const goToLanding = () => {
+    cleanupMediaAndChat();
     window.location.hash = "";       // Back to /#  (no hash)
     setView("landing");
   };
