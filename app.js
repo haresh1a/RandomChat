@@ -186,15 +186,28 @@ app.use("/api",      apiRoutes);
 
 registerSocketHandlers(io);
 
+// ─── Static Page Routes ───────────────────────────────────────────────────────
+
+const staticPage = (filename) => (req, res) =>
+    res.sendFile(path.join(__dirname, "public", filename));
+
+app.get("/privacy", staticPage("privacy.html"));
+app.get("/terms",   staticPage("terms.html"));
+app.get("/faq",     staticPage("faq.html"));
+
 // ─── SPA Route Fallback ───────────────────────────────────────────────────────
 
 app.get("*", (req, res, next) => {
     if (req.url.startsWith("/api") || req.url.startsWith("/socket.io") || req.url === "/health") {
         return next();
     }
-    res.sendFile(path.join(__dirname, "dist", "index.html"), (err) => {
+    // Try dist/index.html for React SPA, otherwise serve custom 404
+    const distIndex = path.join(__dirname, "dist", "index.html");
+    res.sendFile(distIndex, (err) => {
         if (err) {
-            next(err);
+            res.status(404).sendFile(path.join(__dirname, "public", "404.html"), (err2) => {
+                if (err2) next(err2);
+            });
         }
     });
 });

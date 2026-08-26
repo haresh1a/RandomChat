@@ -54,6 +54,9 @@
     <link rel="shortcut icon" href="https://cdn-icons-png.flaticon.com/512/3845/3845696.png" type="image/x-icon" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
+    <link rel="dns-prefetch" href="https://cdn-icons-png.flaticon.com">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
           integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
@@ -62,42 +65,127 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"
             integrity="sha512-z4OUqw38qNLpn1libAN9BsoDx6nbNFio5lA6CuTp9NlK83b89hgyCVq+N5FdBJptINztxn1Z3SaKSKUS5UP60Q=="
             crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <!-- Cookie Consent Styles -->
+    <style>
+        #cookie-banner {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            width: calc(100% - 32px);
+            max-width: 720px;
+            background: rgba(15,23,42,0.97);
+            border: 1px solid rgba(99,102,241,0.4);
+            border-radius: 16px;
+            padding: 18px 22px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+            animation: slideUp 0.4s ease;
+        }
+        @keyframes slideUp {
+            from { opacity:0; transform: translateX(-50%) translateY(20px); }
+            to   { opacity:1; transform: translateX(-50%) translateY(0); }
+        }
+        #cookie-banner p {
+            flex: 1;
+            font-size: 13px;
+            color: #9ca3af;
+            margin: 0;
+            min-width: 200px;
+        }
+        #cookie-banner a { color: #6366f1; text-decoration: none; }
+        #cookie-banner a:hover { text-decoration: underline; }
+        #cookie-banner .cookie-actions { display: flex; gap: 10px; flex-shrink: 0; }
+        #cookie-accept-btn {
+            background: #6366f1;
+            color: #fff;
+            border: none;
+            padding: 9px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #cookie-accept-btn:hover { background: #4f46e5; }
+        #cookie-decline-btn {
+            background: transparent;
+            color: #9ca3af;
+            border: 1px solid rgba(255,255,255,0.15);
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        #cookie-decline-btn:hover { color: #f9fafb; }
+        @media (max-width: 520px) {
+            #cookie-banner { flex-direction: column; text-align: center; }
+            #cookie-banner .cookie-actions { width: 100%; justify-content: center; }
+        }
+        /* Skip link */
+        #skip-link {
+            position: absolute;
+            left: 8px;
+            top: 8px;
+            background: #6366f1;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 8px;
+            z-index: 10000;
+            text-decoration: none;
+            font-size: 14px;
+            transform: translateY(-100px);
+            transition: transform 0.2s;
+        }
+        #skip-link:focus { transform: translateY(0); }
+    </style>
 </head>
+
 <body class="landing-body">
+    <!-- Skip to main content (accessibility) -->
+    <a id="skip-link" href="#main-content">Skip to content</a>
+
     <!-- Background glow effects -->
-    <div class="bg-blur bg-blur-1"></div>
-    <div class="bg-blur bg-blur-2"></div>
+    <div class="bg-blur bg-blur-1" aria-hidden="true"></div>
+    <div class="bg-blur bg-blur-2" aria-hidden="true"></div>
 
     <div class="landing-container">
         <header class="landing-header">
             <div class="logo">
-                <i class="fa-solid fa-comments logo-icon"></i>
+                <i class="fa-solid fa-comments logo-icon" aria-hidden="true"></i>
                 <span>Random<span class="highlight">Connect</span></span>
             </div>
             <div class="header-actions" style="display: flex; align-items: center; gap: 10px;">
-                <button id="pricing-btn" class="btn btn-secondary" title="View Subscription Plans">
-                    <i class="fa-solid fa-crown text-warning"></i> <span class="hide-mobile">Premium</span>
+                <button id="pricing-btn" class="btn btn-secondary" title="View Subscription Plans" aria-label="View Premium Subscription Plans">
+                    <i class="fa-solid fa-crown text-warning" aria-hidden="true"></i> <span class="hide-mobile">Premium</span>
                 </button>
                 <div id="auth-header-container" style="display: flex; align-items: center; gap: 6px;">
-                    <button id="open-auth-btn" class="btn btn-secondary">
-                        <i class="fa-solid fa-user"></i> <span id="auth-btn-text">Sign In</span>
+                    <button id="open-auth-btn" class="btn btn-secondary" aria-label="Sign In or create an account">
+                        <i class="fa-solid fa-user" aria-hidden="true"></i> <span id="auth-btn-text">Sign In</span>
                     </button>
-                    <button id="logout-btn" class="btn btn-secondary text-danger hidden" title="Sign Out">
-                        <i class="fa-solid fa-right-from-bracket"></i> <span class="hide-mobile">Logout</span>
+                    <button id="logout-btn" class="btn btn-secondary text-danger hidden" title="Sign Out" aria-label="Sign out of your account">
+                        <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> <span class="hide-mobile">Logout</span>
                     </button>
                 </div>
-                <a href="http://t.me/RandomConnectXOBot" target="_blank" class="btn btn-telegram hide-mobile" title="Chat on Telegram">
-                    <i class="fa-brands fa-telegram"></i> <span>Bot</span>
+                <a href="http://t.me/RandomConnectXOBot" target="_blank" rel="noopener" class="btn btn-telegram hide-mobile" title="Chat on Telegram" aria-label="Open RandomConnect Telegram Bot">
+                    <i class="fa-brands fa-telegram" aria-hidden="true"></i> <span>Bot</span>
                 </a>
-                <div class="online-badge">
-                    <span class="pulse-dot"></span>
+                <div class="online-badge" aria-live="polite" aria-label="Users online">
+                    <span class="pulse-dot" aria-hidden="true"></span>
                     <span id="online-counter-landing">Connecting...</span>
                 </div>
             </div>
         </header>
 
-        <main class="landing-main">
+        <main class="landing-main" id="main-content">
             <div class="hero-content">
+
                 <span class="hero-tag"><i class="fa-solid fa-earth-americas"></i> Instant 1-on-1 Text, Voice & Video</span>
                 <h1>Random Video, Voice & Text Chat with People Anywhere</h1>
                 <p>No registration required for guests. Select chat mode, toggle AI privacy face blur, and connect instantly with strangers globally.</p>
@@ -148,8 +236,25 @@
         </main>
 
         <footer class="landing-footer">
-            <p>&copy; 2026 RandomConnect. By entering, you agree to our Terms of Service & 18+ Community Guidelines. | <a href="http://t.me/RandomConnectXOBot" target="_blank"><i class="fa-brands fa-telegram"></i> @RandomConnectXOBot</a></p>
+            <p>&copy; 2026 RandomConnect. By entering, you agree to our <a href="/terms" style="color:var(--primary);text-decoration:none;">Terms of Service</a> &amp; 18+ Community Guidelines. |
+                <a href="/privacy" style="color:var(--text-muted);text-decoration:none;">Privacy</a> |
+                <a href="/faq" style="color:var(--text-muted);text-decoration:none;">FAQ</a> |
+                <a href="http://t.me/RandomConnectXOBot" target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i> @RandomConnectXOBot</a>
+            </p>
         </footer>
+    </div>
+
+    <!-- Cookie Consent Banner -->
+    <div id="cookie-banner" role="dialog" aria-label="Cookie consent" aria-describedby="cookie-desc" style="display:none;">
+        <p id="cookie-desc">
+            <i class="fa-solid fa-cookie-bite" aria-hidden="true"></i>
+            We use cookies for authentication and Google Analytics to improve the experience.
+            <a href="/privacy" aria-label="Read our Privacy Policy">Privacy Policy</a>
+        </p>
+        <div class="cookie-actions">
+            <button id="cookie-accept-btn" aria-label="Accept cookies">Accept</button>
+            <button id="cookie-decline-btn" aria-label="Decline non-essential cookies">Decline</button>
+        </div>
     </div>
 
     <!-- STEP 1: Select Gender Modal -->
@@ -683,6 +788,33 @@
             showModal(blockedModal);
         });
         retryAgeBtn.addEventListener("click", () => hideModal(blockedModal));
+    </script>
+
+    <!-- Cookie Consent Logic -->
+    <script>
+        (function() {
+            var banner = document.getElementById('cookie-banner');
+            var consent = localStorage.getItem('cookie_consent');
+            if (!consent && banner) {
+                banner.style.display = 'flex';
+            }
+            var acceptBtn = document.getElementById('cookie-accept-btn');
+            var declineBtn = document.getElementById('cookie-decline-btn');
+            if (acceptBtn) {
+                acceptBtn.addEventListener('click', function() {
+                    localStorage.setItem('cookie_consent', 'accepted');
+                    banner.style.display = 'none';
+                });
+            }
+            if (declineBtn) {
+                declineBtn.addEventListener('click', function() {
+                    localStorage.setItem('cookie_consent', 'declined');
+                    banner.style.display = 'none';
+                    // Disable GA if user declines
+                    try { window['ga-disable-G-Z9X0P970RK'] = true; } catch(e) {}
+                });
+            }
+        })();
     </script>
 </body>
 </html>
