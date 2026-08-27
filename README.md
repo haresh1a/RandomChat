@@ -1,54 +1,103 @@
 # RandomChat 🌐
 
-> **Real-Time 1-on-1 Anonymous Video, Voice & Text Chat Application**  
-> Complete with WebSockets (Socket.IO), WebRTC P2P Video/Voice, AI Face Privacy Blur, Telegram Bot integration, and MongoDB auth.
+> **Real-Time 1-on-1 Anonymous Video, Voice & Text Chat**  
+> Powered by Socket.IO · WebRTC · React 19 · Node.js · MongoDB
 
-[![Telegram Bot](https://img.shields.io/badge/Telegram-@RandomChatXOBot-24A1DE?style=for-the-badge&logo=telegram)](http://t.me/RandomChatXOBot)
 [![Node.js CI](https://github.com/haresh1a/RandomChat/actions/workflows/main_randomchat1.yml/badge.svg)](https://github.com/haresh1a/RandomChat/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+[![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg?style=for-the-badge)](https://opensource.org/licenses/ISC)
 
 ---
 
-## 🤖 Telegram Bot Integration
-
-RandomChat is also available directly on Telegram!
-👉 **Official Bot:** [http://t.me/RandomChatXOBot](http://t.me/RandomChatXOBot) (`@RandomChatXOBot`)
-
 ## 🚀 Features
 
-- ♂️♀️ **Step 1: Gender Selection**: Select your gender (Male / Female) before entering the matching pool.
-- 🛡️ **Step 2: Mandatory 18+ Verification Modal**: Enforces an 18+ age agreement and community guidelines verification before allowing entry into the chat.
-- ⚡ **Instant 1-on-1 Random Pairing**: Automatically pairs waiting users globally in private, anonymous chat rooms.
-- ⏭️ **Omegle Skip Controls**: Dual-function `Stop` ➔ `Really?` ➔ `New Partner` button workflow with instant `ESC` key shortcut support.
-- 💬 **Real-time Typing Indicators**: Live `Stranger is typing...` animated indicator across the top status badge, bottom control bar, and in-stream chat message list.
-- 🎨 **Modern Glassmorphism UI**: High-contrast dark theme built with CSS variables, smooth blur effects, glowing status badges, and full mobile responsiveness.
-- ☁️ **Azure App Service & GitHub Actions**: Ready for automated CI/CD deployment with Azure Student Pack and WebSocket support.
+| Feature | Details |
+|---|---|
+| 🎲 **Random Matching** | Instantly paired with a stranger globally in a private room |
+| 💬 **Text Chat** | Real-time messaging with typing indicators |
+| 🎙️ **Voice Chat** | WebRTC peer-to-peer voice calls |
+| 📹 **Video Chat** | WebRTC P2P video with optional AI face-blur privacy |
+| 🔍 **Gender Filter** | Opt-in partner gender preference (Male / Female / Non-binary / Any) |
+| ⏭️ **Skip & Next** | Omegle-style Stop → Confirm → New Partner flow; `ESC` shortcut |
+| 👤 **Auth** | Gmail-only registration with OTP email verification (hashed in DB) |
+| 🤝 **Friends** | Send/accept friend requests during a live chat session |
+| 💌 **Direct Messages** | Private messaging between accepted friends |
+| 📊 **Match History** | Records mode, partner gender, and session duration per user |
+| 🛡️ **Security** | Helmet CSP, rate limiting, httpOnly JWT cookie, bcrypt passwords & OTPs |
+| ☁️ **Azure CI/CD** | GitHub Actions: Test → Build (Vite) → Deploy to Azure App Service |
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **Backend**: Node.js, Express, Socket.IO, Dotenv
-- **Frontend**: HTML5, Vanilla CSS3 (Glassmorphism & Design Tokens), JavaScript ES6+
-- **Cloud & Deployment**: Azure App Service (Linux), GitHub Actions CI/CD
+### Backend
+- **Runtime**: Node.js ≥ 20 (ESM modules)
+- **HTTP Framework**: Express 4
+- **Real-time**: Socket.IO 4
+- **P2P Media**: Browser WebRTC (offer/answer/ICE relayed via Socket.IO)
+- **Database**: MongoDB + Mongoose 9
+- **Auth**: JWT (httpOnly cookie, 7-day expiry) + bcryptjs
+- **Email**: Nodemailer (Gmail SMTP / App Passwords)
+- **Security**: Helmet 8, express-rate-limit 8
+
+### Frontend
+- **Framework**: React 19 + Vite 8
+- **Routing**: Hash-based SPA routing (`/#chat` / `/#`)
+- **State**: React Context (AuthContext, SocketContext, WebRTCContext)
+- **Icons**: Lucide React
+- **AI Feature**: ONNX-based face blur hook (`useFaceBlur.js`)
+
+### DevOps
+- **CI/CD**: GitHub Actions → Azure Web App (`RandomChat1`)
+- **Tests**: Vitest 4 + Supertest (80%+ line/function coverage enforced)
+- **Optional Redis**: `@socket.io/redis-adapter` for multi-instance deployments
 
 ---
 
 ## 📁 Project Structure
 
-```plaintext
+```
 RandomChat/
-├── app.js                     # Express server & Socket.IO random pairing handlers
+├── app.js                     # Entry point: Express + Socket.IO + security + routing
+├── routes/
+│   ├── auth.js                # POST /api/auth/{register,login,verify-otp,resend-otp,logout}
+│   │                          # GET  /api/auth/me
+│   ├── api.js                 # GET  /api/friends, /api/user/history, /api/dm/:userId
+│   └── sockets.js             # All Socket.IO event handlers
+├── middleware/
+│   └── auth.js                # requireAuth() — JWT cookie guard
 ├── utils/
-│   ├── users.js               # Waiting queue & active 1-on-1 pairing sessions
-│   └── messages.js            # Message formatting helper
-├── public/
-│   ├── index.html             # Landing page with Gender & 18+ verification modals
-│   ├── chat.html              # Omegle-style 1-on-1 chat interface
-│   ├── js/main.js             # Client Socket.IO state machine & typing logic
-│   └── css/style.css          # Glassmorphism dark design system & responsive UI
-└── .github/workflows/
-    └── main_randomchat1.yml   # Azure App Service CI/CD deployment pipeline
+│   ├── auth.js                # JWT sign/verify, bcrypt helpers, cookie config
+│   ├── db.js                  # MongoDB connection, Mongoose schemas & models
+│   ├── users.js               # In-memory queue, session & pair management
+│   ├── messages.js            # Message timestamp formatter
+│   └── email.js               # Nodemailer OTP email sender
+├── src/                       # React frontend (built to dist/ by Vite)
+│   ├── main.jsx
+│   ├── App.jsx                # Root component, hash routing, modal state
+│   ├── context/
+│   │   ├── AuthContext.jsx
+│   │   ├── SocketContext.jsx
+│   │   └── WebRTCContext.jsx  # Full WebRTC peer connection lifecycle
+│   ├── hooks/
+│   │   └── useFaceBlur.js     # AI face-blur canvas hook
+│   └── components/
+│       ├── layout/Navbar.jsx
+│       ├── landing/Hero.jsx
+│       ├── chat/              # ChatViewport, VideoViewport, VoiceViewport …
+│       └── modals/            # AuthModal, GenderModal, AgeModal, PricingModal
+├── public/                    # Static server-rendered pages (no build required)
+│   ├── index.html, chat.html  # Legacy HTML versions (preserved for SEO/fallback)
+│   ├── faq.html, privacy.html, terms.html, 404.html
+│   └── robots.txt, sitemap.xml, llms.txt
+├── tests/
+│   ├── auth.test.js
+│   ├── api.test.js
+│   └── face-blur.test.js
+├── .github/workflows/
+│   └── main_randomchat1.yml   # CI/CD: Test → Build → Deploy
+├── vite.config.js
+├── vitest.config.js
+└── .example.env               # Environment variable template
 ```
 
 ---
@@ -56,49 +105,106 @@ RandomChat/
 ## 💻 Getting Started Locally
 
 ### Prerequisites
-
-- [Node.js](https://nodejs.org/) (v18 or higher)
-- npm
+- [Node.js](https://nodejs.org/) ≥ 20
+- MongoDB running locally (or a MongoDB Atlas connection string)
 
 ### Installation
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/your-username/RandomChat.git
-   cd RandomChat
-   ```
+```bash
+# 1. Clone
+git clone https://github.com/haresh1a/RandomChat.git
+cd RandomChat
 
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
+# 2. Install dependencies
+npm install
 
-3. **Start the server**:
-   ```bash
-   # Development mode (with nodemon)
-   npm run dev
+# 3. Configure environment
+cp .example.env .env
+# Edit .env — set MONGODB_URI, JWT_SECRET, and SMTP_* values
 
-   # Production mode
-   npm start
-   ```
+# 4. Build the React frontend
+npm run build
 
-4. **Access the web app**:
-   Open your browser and navigate to `http://localhost:3000`. Open two browser windows (or incognito) to test the 1-on-1 random pairing and real-time typing indicators!
+# 5. Start the server
+npm run dev      # development (nodemon, Vite HMR on :5173)
+npm start        # production (node app, serves dist/)
+```
+
+Open `http://localhost:3000`. Open two browser windows (or incognito) to test random pairing.
+
+> **Tip**: In development without SMTP configured, OTP codes are printed to the console (`[OTP-DEV]`).
 
 ---
 
-## ☁️ Deploying to Azure App Service (Student Pack)
+## 🔐 Authentication Flow
 
-1. **Create Web App**:
-   - Go to [Azure Portal](https://portal.azure.com) -> Create Web App.
-   - Choose **Node 18 LTS** or **Node 20 LTS**, **Linux**, and **Free F1 / Basic** tier.
-2. **Connect Deployment Center**:
-   - Under **Deployment Center**, select **GitHub**, choose your repository, and set branch to `main`.
-3. **Set Publish Profile Secret**:
-   - Download the publish profile from Azure Portal.
-   - In GitHub repository **Settings** -> **Secrets and variables** -> **Actions**, add a secret named `AZUREAPPSERVICE_PUBLISHPROFILE` with the contents of the file.
-4. **Enable WebSockets**:
-   - In Azure Portal -> **Settings** -> **Configuration** -> **General settings**, set **Web sockets** to **On**.
+```
+Register → OTP email (bcrypt-hashed in DB) → Verify OTP → JWT cookie set → Logged in
+```
+
+- Only `@gmail.com` / `@googlemail.com` addresses are accepted.
+- Unverified accounts can re-register; a fresh OTP is issued.
+- Login returns the same error for wrong email and wrong password (anti-enumeration).
+- All auth endpoints are rate-limited: **15 requests / 15 minutes per IP**.
+
+---
+
+## 🌐 Socket.IO Events
+
+### Client → Server
+| Event | Payload | Description |
+|---|---|---|
+| `find-partner` | `{ gender, mode, preferredGender, preferredCountry }` | Enter matching queue |
+| `next-partner` | same | Skip partner, re-queue |
+| `cancel-search` | — | Leave queue |
+| `chat-message` | `string` | Send text (rate-limited: 1/300ms) |
+| `webrtc-offer/answer/ice-candidate` | signal object | WebRTC signaling |
+| `media-toggle` | `{ audio, video }` | Notify partner of track state |
+| `typing` / `stop-typing` | — | Typing indicator |
+| `send-friend-request` | — | Send friend request (30s cooldown) |
+| `respond-friend-request` | `{ fromUserId, accept }` | Accept or decline |
+| `dm-message` | `{ toUserId, text }` | Send DM to friend |
+
+### Server → Client
+| Event | Description |
+|---|---|
+| `online-count` | Current connected user count |
+| `waiting` / `matched` | Queue state updates |
+| `partner-left` | Partner disconnected or skipped |
+| `friend-request-sent/received/accepted/declined` | Friend request lifecycle |
+| `friend-request-error` | Cooldown violation or validation error |
+| `friend-request-already-sent` | Duplicate request detected |
+| `dm-received` / `dm-sent` | DM delivery |
+
+---
+
+## ☁️ Deploying to Azure App Service
+
+1. **Create Web App**: Node 20 LTS, Linux, Free F1 / Basic tier.
+2. **Connect GitHub**: Deployment Center → GitHub → `main` branch.
+3. **Set Publish Profile Secret**: `AZUREAPPSERVICE_PUBLISHPROFILE` in GitHub Actions secrets.
+4. **Set App Settings** in Azure Portal → Configuration:
+   - `NODE_ENV` = `production`
+   - `MONGODB_URI` = your Atlas connection string
+   - `JWT_SECRET` = strong 64-byte hex
+   - `SMTP_*` = Gmail credentials
+   - *(optional)* `REDIS_URL` = Azure Cache for Redis URL (enables multi-instance scaling)
+   - *(optional)* `DM_TTL_DAYS` = e.g. `90` (auto-delete old DMs)
+5. **Enable WebSockets**: Settings → Configuration → General settings → Web sockets: **On**.
+
+The CI/CD pipeline automatically:
+- Runs the test suite with `npm audit` on every push to `main`
+- Builds the React SPA with `vite build`
+- Deploys the full artifact to Azure
+
+---
+
+## 🧪 Running Tests
+
+```bash
+npm test                 # run all tests (verbose)
+npm run test:coverage    # generate coverage report (80% thresholds enforced)
+```
 
 ---
 

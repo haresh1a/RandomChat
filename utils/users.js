@@ -9,7 +9,8 @@ const VALID_FILTERS  = new Set(["Male", "Female", "Non-binary", "Any"]);
 // Mode-bucketed queues: O(n) matching per bucket instead of O(n²) over all users
 const waitingQueues = { text: [], voice: [], video: [] };
 
-// socketId → { partnerId, room, username, gender, mode, userId }
+// socketId → { partnerId, room, username, gender, mode, userId,
+//               partnerUserId, sessionStartedAt, matchHistoryId }
 const activePairs = new Map();
 
 // socketId → { username, gender, userId }
@@ -41,8 +42,8 @@ export function getUserSocketId(userId) {
 
 export function addToQueue(socketId, username = "Stranger", gender = "Unspecified", mode = "text", preferredGender = "Any", preferredCountry = "Any", userId = null) {
     // Sanitise inputs against allowlists
-    const safeMode           = VALID_MODES.has(mode)    ? mode            : "text";
-    const safeGender         = VALID_GENDERS.has(gender) ? gender         : "Unspecified";
+    const safeMode            = VALID_MODES.has(mode)             ? mode            : "text";
+    const safeGender          = VALID_GENDERS.has(gender)         ? gender          : "Unspecified";
     const safePreferredGender = VALID_FILTERS.has(preferredGender) ? preferredGender : "Any";
 
     removeFromQueue(socketId);
@@ -95,16 +96,22 @@ export function matchUsers() {
                 queue.splice(i, 1);
 
                 const room = `room_${user1.id}_${user2.id}`;
+                // Fix #7: Record the session start time for duration tracking
+                const sessionStartedAt = Date.now();
 
                 activePairs.set(user1.id, {
                     partnerId: user2.id, room,
                     username: user1.username, gender: user1.gender, mode, userId: user1.userId,
-                    partnerUserId: user2.userId
+                    partnerUserId: user2.userId,
+                    sessionStartedAt,
+                    matchHistoryId: null   // set later by setMatchHistoryId()
                 });
                 activePairs.set(user2.id, {
                     partnerId: user1.id, room,
                     username: user2.username, gender: user2.gender, mode, userId: user2.userId,
-                    partnerUserId: user1.userId
+                    partnerUserId: user1.userId,
+                    sessionStartedAt,
+                    matchHistoryId: null
                 });
 
                 return { room, user1, user2, mode };
@@ -120,6 +127,19 @@ export function getPair(socketId) {
     return activePairs.get(socketId) ?? null;
 }
 
+/**
+ * Fix #7: Store the MatchHistory document ID so it can be updated with duration
+ * when the session ends.
+ */
+export function setMatchHistoryId(socketId, id) {
+    const pair = activePairs.get(socketId);
+    if (pair) pair.matchHistoryId = id;
+}
+
+/**
+ * End the active session for a socket.
+ * Returns session metadata including durationSeconds (Fix #7) and matchHistoryId.
+ */
 export function endSession(socketId) {
     const pair = activePairs.get(socketId);
     if (!pair) return null;
@@ -128,11 +148,18 @@ export function endSession(socketId) {
     activePairs.delete(socketId);
     if (pair.partnerId) activePairs.delete(pair.partnerId);
 
+    // Fix #7: Calculate how long the session lasted
+    const durationSeconds = pair.sessionStartedAt
+        ? Math.floor((Date.now() - pair.sessionStartedAt) / 1000)
+        : 0;
+
     return {
         room: pair.room,
         partnerId: pair.partnerId,
         partnerUsername: partnerPair?.username ?? "Stranger",
-        partnerUserId: partnerPair?.userId ?? null
+        partnerUserId: partnerPair?.userId ?? null,
+        durationSeconds,
+        matchHistoryId: pair.matchHistoryId ?? null
     };
 }
 

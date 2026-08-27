@@ -44,14 +44,15 @@ router.post("/register", async (req, res) => {
         const existingByEmail = await User.findOne({ email: cleanEmail });
         if (existingByEmail) {
             if (!existingByEmail.isVerified) {
-                const otpCode = generateOTP();
-                existingByEmail.username    = trimmedUsername;
+                const otpPlain = generateOTP();
+                existingByEmail.username     = trimmedUsername;
                 existingByEmail.passwordHash = await hashPassword(password);
-                existingByEmail.gender      = gender || "Unspecified";
-                existingByEmail.otpCode     = otpCode;
-                existingByEmail.otpExpires  = otpExpiry();
+                existingByEmail.gender       = gender || "Unspecified";
+                // Fix #3: Store bcrypt hash of OTP — never store plain codes in the DB
+                existingByEmail.otpCode      = await hashPassword(otpPlain);
+                existingByEmail.otpExpires   = otpExpiry();
                 await existingByEmail.save();
-                await sendOTPEmail(cleanEmail, otpCode);
+                await sendOTPEmail(cleanEmail, otpPlain);
                 return res.json({ requiresVerification: true, email: cleanEmail, message: `A new OTP has been sent to ${cleanEmail}.` });
             }
             return res.status(400).json({ error: "This email is already registered. Please sign in." });
@@ -63,18 +64,21 @@ router.post("/register", async (req, res) => {
             return res.status(400).json({ error: "Username is already taken." });
         }
 
-        const otpCode = generateOTP();
+        const otpPlain = generateOTP();
+        // Fix #3: Hash the OTP before persisting — the plain code is only ever sent via email
+        const otpHash  = await hashPassword(otpPlain);
+
         await User.create({
             username: trimmedUsername,
             email: cleanEmail,
             passwordHash: await hashPassword(password),
             gender: gender || "Unspecified",
             isVerified: false,
-            otpCode,
+            otpCode:    otpHash,
             otpExpires: otpExpiry()
         });
 
-        await sendOTPEmail(cleanEmail, otpCode);
+        await sendOTPEmail(cleanEmail, otpPlain);
         res.json({ requiresVerification: true, email: cleanEmail, message: `OTP sent to ${cleanEmail}.` });
     } catch (err) {
         console.error("[auth/register]", err.message);
@@ -98,7 +102,8 @@ router.post("/verify-otp", async (req, res) => {
         if (!user) return res.status(404).json({ error: "User not found." });
 
         const expired = !user.otpExpires || user.otpExpires < new Date();
-        const wrong   = user.otpCode !== String(otpCode).trim();
+        // Fix #3: Compare submitted code against the stored bcrypt hash
+        const wrong   = expired || !(await comparePassword(String(otpCode).trim(), user.otpCode));
         if (expired || wrong) {
             return res.status(400).json({ error: "Invalid or expired OTP. Please request a new one." });
         }
@@ -131,11 +136,12 @@ router.post("/resend-otp", async (req, res) => {
         if (!user)           return res.status(404).json({ error: "User not found." });
         if (user.isVerified) return res.status(400).json({ error: "Account already verified." });
 
-        const otpCode = generateOTP();
-        user.otpCode    = otpCode;
+        const otpPlain = generateOTP();
+        // Fix #3: Store hash, send plain
+        user.otpCode    = await hashPassword(otpPlain);
         user.otpExpires = otpExpiry();
         await user.save();
-        await sendOTPEmail(user.email, otpCode);
+        await sendOTPEmail(user.email, otpPlain);
 
         res.json({ message: "New OTP sent to your email." });
     } catch (err) {

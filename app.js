@@ -16,7 +16,9 @@ import { registerSocketHandlers } from "./routes/sockets.js";
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname  = path.dirname(__filename);
+
+const isDev = process.env.NODE_ENV !== "production";
 
 // ─── App & Server Setup ───────────────────────────────────────────────────────
 
@@ -26,7 +28,38 @@ const io     = new Server(server, {
     cors: { origin: false } // Same-origin only — no cross-origin WebSocket access
 });
 
+// ─── Optional Redis Adapter (Fix #2) ─────────────────────────────────────────
+// When REDIS_URL is set, Socket.IO uses a Redis pub/sub adapter so that room
+// broadcasts (e.g. partner-left) work correctly across multiple Azure instances.
+// Falls back to the default in-memory adapter when Redis is not configured.
+// NOTE: The waiting-queue and activePairs state in utils/users.js remain
+// in-process. True horizontal queue scaling requires a separate Redis-backed
+// queue implementation (future work).
+
+if (process.env.REDIS_URL) {
+    try {
+        const { createClient } = await import("redis");
+        const { createAdapter } = await import("@socket.io/redis-adapter");
+
+        const pubClient = createClient({ url: process.env.REDIS_URL });
+        const subClient = pubClient.duplicate();
+
+        pubClient.on("error", (err) => console.error("[redis/pub]", err.message));
+        subClient.on("error", (err) => console.error("[redis/sub]", err.message));
+
+        await Promise.all([pubClient.connect(), subClient.connect()]);
+        io.adapter(createAdapter(pubClient, subClient));
+        console.log("[socket.io] Redis adapter enabled.");
+    } catch (err) {
+        console.warn("[socket.io] Redis adapter failed to load — falling back to in-memory adapter:", err.message);
+    }
+}
+
 // ─── Security Headers ─────────────────────────────────────────────────────────
+// Fix #5: 'unsafe-eval' is only included in development (needed by Vite HMR).
+// In production the Vite bundle uses no eval(), so it is safe to omit.
+
+const evalDirectives = isDev ? ["'unsafe-eval'"] : [];
 
 app.use(helmet({
     contentSecurityPolicy: {
@@ -35,7 +68,7 @@ app.use(helmet({
             scriptSrc: [
                 "'self'",
                 "'unsafe-inline'",
-                "'unsafe-eval'",
+                ...evalDirectives,
                 "'wasm-unsafe-eval'",
                 "https://cdn.jsdelivr.net",
                 "https://cdnjs.cloudflare.com",
@@ -57,7 +90,7 @@ app.use(helmet({
             scriptSrcElem: [
                 "'self'",
                 "'unsafe-inline'",
-                "'unsafe-eval'",
+                ...evalDirectives,
                 "'wasm-unsafe-eval'",
                 "https://cdn.jsdelivr.net",
                 "https://cdnjs.cloudflare.com",

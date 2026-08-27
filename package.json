@@ -42,6 +42,8 @@
   },
   "optionalDependencies": {
     "@emnapi/core": "*",
-    "@emnapi/runtime": "*"
+    "@emnapi/runtime": "*",
+    "@socket.io/redis-adapter": "^8.3.0",
+    "redis": "^4.7.0"
   }
 }

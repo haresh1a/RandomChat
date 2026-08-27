@@ -200,10 +200,12 @@ describe("POST /api/auth/verify-otp", () => {
 
     it("verifies valid OTP and sets httpOnly cookie", async () => {
         const mockSave = vi.fn().mockResolvedValue(true);
+        // Fix #3: OTP is now stored as a bcrypt hash — pre-hash the plain code for the mock
+        const hashedOtp = await hashPassword("654321");
         User.findOne.mockResolvedValue({
             ..._fakeUser,
             isVerified:  false,
-            otpCode:     "654321",
+            otpCode:     hashedOtp,
             otpExpires:  new Date(Date.now() + 60000),
             save:        mockSave
         });

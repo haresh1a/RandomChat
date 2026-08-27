@@ -12,6 +12,13 @@ const MAX_DM_MSG_LENGTH   = 2000;
 const MSG_RATE_LIMIT_MAX    = 1;   // max messages
 const MSG_RATE_LIMIT_WINDOW = 300; // per 300ms (prevents flood)
 
+// Fix #8: Friend request cooldown — 30 seconds between requests per socket
+const FRIEND_REQUEST_COOLDOWN_MS = 30_000;
+
+// ─── Per-Socket Friend Request Cooldown Tracking (Fix #8) ───────────────────
+// socketId → timestamp of last friend request sent from this socket
+const friendRequestCooldowns = new Map();
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 /** Parse cookie string into key→value map */
@@ -37,8 +44,12 @@ function createRateLimiter(maxCalls, windowMs) {
     };
 }
 
-/** Match two users from the queue and signal them */
-function attemptMatch(io) {
+/**
+ * Match two users from the queue and signal them.
+ * Fix #7: Now async — awaits MatchHistory creation so we can store the document
+ * IDs in the activePairs map and later update durationSeconds on session end.
+ */
+async function attemptMatch(io) {
     let match;
     while ((match = userMethods.matchUsers())) {
         const { room, user1, user2 } = match;
@@ -66,9 +77,22 @@ function attemptMatch(io) {
                 isInitiator:   false
             });
 
-            // Persist match history asynchronously (fire-and-forget)
-            if (user1.userId) MatchHistory.create({ user: user1.userId, partnerGender: user2.gender, mode: user1.mode }).catch(() => {});
-            if (user2.userId) MatchHistory.create({ user: user2.userId, partnerGender: user1.gender, mode: user2.mode }).catch(() => {});
+            // Fix #7: Persist match history and capture IDs for duration tracking
+            const [result1, result2] = await Promise.allSettled([
+                user1.userId
+                    ? MatchHistory.create({ user: user1.userId, partnerGender: user2.gender, mode: user1.mode })
+                    : Promise.resolve(null),
+                user2.userId
+                    ? MatchHistory.create({ user: user2.userId, partnerGender: user1.gender, mode: user2.mode })
+                    : Promise.resolve(null)
+            ]);
+
+            if (result1.status === "fulfilled" && result1.value) {
+                userMethods.setMatchHistoryId(user1.id, result1.value._id);
+            }
+            if (result2.status === "fulfilled" && result2.value) {
+                userMethods.setMatchHistoryId(user2.id, result2.value._id);
+            }
 
         } else {
             // One socket disconnected just before match — re-queue the surviving socket
@@ -77,6 +101,16 @@ function attemptMatch(io) {
             if (socket1) userMethods.addToQueue(user1.id, user1.username, user1.gender, user1.mode, user1.preferredGender, user1.preferredCountry, user1.userId);
             if (socket2) userMethods.addToQueue(user2.id, user2.username, user2.gender, user2.mode, user2.preferredGender, user2.preferredCountry, user2.userId);
         }
+    }
+}
+
+/** Update match duration in the database (fire-and-forget). Fix #7 */
+function recordSessionDuration(session) {
+    if (session?.matchHistoryId && session.durationSeconds > 0) {
+        MatchHistory.findByIdAndUpdate(
+            session.matchHistoryId,
+            { durationSeconds: session.durationSeconds }
+        ).catch((err) => console.error("[socket/duration]", err.message));
     }
 }
 
@@ -127,10 +161,11 @@ export function registerSocketHandlers(io) {
             // End previous session if any
             const session = userMethods.endSession(socket.id);
             if (session?.partnerId) io.to(session.partnerId).emit("partner-left");
+            recordSessionDuration(session); // Fix #7
 
             userMethods.addToQueue(socket.id, name, userGender, mode, preferredGender, preferredCountry, userId);
             socket.emit("waiting");
-            attemptMatch(io);
+            attemptMatch(io).catch((err) => console.error("[socket/match]", err.message));
         });
 
         // ── next-partner ─────────────────────────────────────────────────────
@@ -138,6 +173,7 @@ export function registerSocketHandlers(io) {
         socket.on("next-partner", ({ gender, mode, preferredGender, preferredCountry } = {}) => {
             const session = userMethods.endSession(socket.id);
             if (session?.partnerId) io.to(session.partnerId).emit("partner-left");
+            recordSessionDuration(session); // Fix #7
 
             const user       = socket.data.user;
             const name       = user?.username ?? "Stranger";
@@ -146,7 +182,7 @@ export function registerSocketHandlers(io) {
 
             userMethods.addToQueue(socket.id, name, userGender, mode, preferredGender, preferredCountry, userId);
             socket.emit("waiting");
-            attemptMatch(io);
+            attemptMatch(io).catch((err) => console.error("[socket/match]", err.message));
         });
 
         // ── cancel-search ───────────────────────────────────────────────────
@@ -161,6 +197,7 @@ export function registerSocketHandlers(io) {
             userMethods.removeFromQueue(socket.id);
             const session = userMethods.endSession(socket.id);
             if (session?.partnerId) io.to(session.partnerId).emit("partner-left");
+            recordSessionDuration(session); // Fix #7
         });
 
         // ── chat-message ─────────────────────────────────────────────────────
@@ -226,17 +263,33 @@ export function registerSocketHandlers(io) {
             const pair = userMethods.getPair(socket.id);
             if (!pair?.partnerId || !pair?.partnerUserId) return;
 
+            // Fix #8: Enforce a 30-second per-socket cooldown to prevent spam
+            const now      = Date.now();
+            const lastSent = friendRequestCooldowns.get(socket.id) ?? 0;
+            if (now - lastSent < FRIEND_REQUEST_COOLDOWN_MS) {
+                const remainingSecs = Math.ceil((FRIEND_REQUEST_COOLDOWN_MS - (now - lastSent)) / 1000);
+                socket.emit("friend-request-error", {
+                    error: `Please wait ${remainingSecs}s before sending another friend request.`
+                });
+                return;
+            }
+            friendRequestCooldowns.set(socket.id, now);
+
             try {
-                // upsert-style: create only if not already existing
                 const exists = await Friend.findOne({
                     $or: [
                         { requester: user.id, recipient: pair.partnerUserId },
                         { requester: pair.partnerUserId, recipient: user.id }
                     ]
                 });
-                if (!exists) {
-                    await Friend.create({ requester: user.id, recipient: pair.partnerUserId, status: "pending" });
+                if (exists) {
+                    // Fix #8: Inform the sender instead of silently doing nothing
+                    socket.emit("friend-request-already-sent", {
+                        message: "A friend request with this user already exists."
+                    });
+                    return;
                 }
+                await Friend.create({ requester: user.id, recipient: pair.partnerUserId, status: "pending" });
                 io.to(pair.partnerId).emit("friend-request-received", { fromUserId: user.id, fromUsername: user.username });
                 socket.emit("friend-request-sent");
             } catch (err) {
@@ -314,8 +367,13 @@ export function registerSocketHandlers(io) {
         socket.on("disconnect", () => {
             const session = userMethods.endSession(socket.id);
             if (session?.partnerId) io.to(session.partnerId).emit("partner-left");
+            recordSessionDuration(session); // Fix #7
+
             userMethods.removeUserConnection(socket.id);
             io.emit("online-count", userMethods.getOnlineCount());
+
+            // Fix #8: Clean up cooldown entry on disconnect
+            friendRequestCooldowns.delete(socket.id);
         });
     });
 }

@@ -17,6 +17,25 @@ export async function connectDB() {
         } catch {
             // Index not present — ignore
         }
+
+        // Fix #6: Apply optional TTL index to DirectMessage.createdAt
+        // Set DM_TTL_DAYS in env to auto-expire old messages (e.g. 90).
+        // Leave unset (or 0) to keep messages indefinitely.
+        const ttlDays = parseInt(process.env.DM_TTL_DAYS || "0", 10);
+        if (ttlDays > 0) {
+            const ttlSeconds = ttlDays * 24 * 60 * 60;
+            try {
+                await mongoose.connection.collection("directmessages").createIndex(
+                    { createdAt: 1 },
+                    { expireAfterSeconds: ttlSeconds, name: "dm_ttl" }
+                );
+                console.log(`[db] DM TTL index set: messages expire after ${ttlDays} day(s).`);
+            } catch (indexErr) {
+                // Index may already exist with a different TTL — log and continue
+                console.warn("[db] DM TTL index warning:", indexErr.message);
+            }
+        }
+
     } catch (err) {
         // Crash hard in production — running without DB is worse than not running
         if (process.env.NODE_ENV === "production") {
@@ -60,12 +79,16 @@ const directMessageSchema = new mongoose.Schema({
 // Index for fast conversation fetch
 directMessageSchema.index({ sender: 1, receiver: 1, createdAt: 1 });
 directMessageSchema.index({ receiver: 1, sender: 1, createdAt: 1 });
+// Fix #6: Schema-level TTL stub — the actual expireAfterSeconds is applied
+// dynamically after connection (see connectDB above) so DM_TTL_DAYS can be
+// changed without touching the schema definition.
 
 const matchHistorySchema = new mongoose.Schema({
     user:            { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     partnerGender:   String,
     partnerCountry:  String,
     mode:            { type: String, enum: ["text", "voice", "video"], default: "text" },
+    // Fix #7: durationSeconds is now populated on session end (not left at 0)
     durationSeconds: { type: Number, default: 0 },
     createdAt:       { type: Date, default: Date.now }
 });
