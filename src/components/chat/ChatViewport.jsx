@@ -8,25 +8,38 @@ import { ChatControls } from "./ChatControls.jsx";
 
 export const ChatViewport = ({ onGoHome }) => {
   const { chatMode } = useAuth();
-  const { chatState, startMatching } = useWebRTC();
+  const { startMatching } = useWebRTC();
 
   useEffect(() => {
     startMatching();
-    return () => {
-      // Clean up when leaving chat view
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const isMediaMode = chatMode === "video" || chatMode === "voice";
+
   return (
-    // Uses flex:1 + min-height:0 so it fills the remaining height after the Navbar
-    // without overflowing — no fixed px / vh values needed.
     <div className="chat-area">
-      <div className="chat-viewport">
-        {chatMode === "video" && <VideoViewport />}
-        {chatMode === "voice" && <VoiceViewport />}
-        <MessagesList />
+      {/*
+        Layout strategy:
+        - Text mode:  single column — messages fill the space, controls at bottom.
+        - Video/Voice: two-column split — media panel LEFT, chat panel RIGHT.
+          This ensures the video/voice UI is always visible even while typing.
+      */}
+      <div className={`chat-viewport ${isMediaMode ? "media-mode" : ""}`}>
+        {/* Left / top panel — only rendered in video or voice mode */}
+        {isMediaMode && (
+          <div className="media-panel">
+            {chatMode === "video" && <VideoViewport />}
+            {chatMode === "voice" && <VoiceViewport />}
+          </div>
+        )}
+
+        {/* Right / bottom panel — always present */}
+        <div className="chat-panel">
+          <MessagesList />
+        </div>
       </div>
+
       <ChatControls onGoHome={onGoHome} />
     </div>
   );

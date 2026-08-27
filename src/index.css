@@ -125,38 +125,82 @@ html, body {
 .bg-blur-1 { width: 350px; height: 350px; background: rgba(99, 102, 241, 0.25); top: -100px; left: -100px; }
 .bg-blur-2 { width: 350px; height: 350px; background: rgba(168, 85, 247, 0.22); bottom: -100px; right: -100px; }
 
-/* Layout Structure */
+/* ─── App Layout ─────────────────────────────────────────────────────────── */
 .app-container {
     width: 100%;
     max-width: 1280px;
     margin: 0 auto;
     padding: 16px;
-    min-height: 100dvh;       /* dvh = visible area, avoids iOS safari chrome overlap */
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     position: relative;
     z-index: 1;
 }
-/* In chat mode — take EXACTLY the visible screen, no scroll */
 .app-container.chat-mode {
     height: 100dvh;
     min-height: 0;
     max-height: 100dvh;
     overflow: hidden;
-    padding: 8px;             /* tighter padding in chat to maximise space */
+    padding: 8px;
 }
 
-/* Chat area wrapper — fills remaining space after Navbar, no vh math needed */
+/* Chat area wrapper — fills remaining space after Navbar */
 .chat-area {
     flex: 1;
-    min-height: 0;            /* critical: allows flex children to shrink */
+    min-height: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
 }
 
-/* App Header */
+/* ─── Chat Viewport: the main content box ────────────────────────────────── */
+.chat-viewport {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;      /* text mode: stacked column */
+    background: var(--bg-card);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--bg-card-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* ─── Media Mode: side-by-side split layout ─────────────────────────────── */
+/* When chatMode is "video" or "voice" the viewport becomes a two-column grid.
+   LEFT  → media panel (video streams / voice UI)
+   RIGHT → chat messages panel
+   This ensures the partner's video/audio is ALWAYS visible while you type. */
+.chat-viewport.media-mode {
+    flex-direction: row;         /* override: side by side */
+}
+
+/* Left panel — holds VideoViewport or VoiceViewport */
+.media-panel {
+    flex: 0 0 58%;              /* takes 58% of width on desktop */
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--bg-card-border);
+    background: #000;
+    overflow: hidden;
+}
+
+/* Right panel — chat messages, always scrollable */
+.chat-panel {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* ─── App Header ─────────────────────────────────────────────────────────── */
 .app-header {
     display: flex;
     justify-content: space-between;
@@ -213,36 +257,21 @@ html, body {
     animation: pulse 1.8s infinite;
 }
 @keyframes pulse {
-    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-    70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    0%   { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+    70%  { transform: scale(1);    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
     100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
 
-/* Chat Viewport & Split Layout */
-.chat-viewport {
-    flex: 1;
-    min-height: 0;           /* allow inner scroll without overflow */
-    display: flex;
-    flex-direction: column;
-    background: var(--bg-card);
-    backdrop-filter: blur(20px);
-    border: 1px solid var(--bg-card-border);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    position: relative;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-}
-
-/* WebRTC Video Viewport */
+/* ─── Video Viewport ─────────────────────────────────────────────────────── */
 .video-container {
-    height: 380px;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
     background: #000;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-bottom: 1px solid var(--bg-card-border);
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
     overflow: hidden;
 }
 .remote-video-wrapper {
@@ -253,7 +282,8 @@ html, body {
     align-items: center;
     justify-content: center;
 }
-#remote-video { width: 100%; height: 100%; object-fit: cover; }
+#remote-video,
+.remote-video-wrapper video { width: 100%; height: 100%; object-fit: cover; }
 .video-placeholder {
     position: absolute;
     inset: 0;
@@ -265,12 +295,12 @@ html, body {
     background: radial-gradient(circle at center, #1e293b, #090d16);
     color: var(--text-muted);
 }
-.video-placeholder i { font-size: 48px; opacity: 0.4; }
 
+/* Picture-in-picture local preview */
 .local-video-wrapper {
     position: absolute;
-    bottom: 20px; right: 20px;
-    width: 160px; height: 120px;
+    bottom: 80px; right: 16px;    /* raised above toolbar */
+    width: 140px; height: 105px;
     border-radius: var(--radius-md);
     overflow: hidden;
     border: 2px solid var(--primary);
@@ -283,8 +313,6 @@ html, body {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transform: none;
-    -webkit-transform: none;
 }
 .local-video-wrapper video,
 #local-video {
@@ -292,14 +320,11 @@ html, body {
     height: 100%;
     object-fit: cover;
     transform: scaleX(-1);
-    -webkit-transform: scaleX(-1);
 }
 #remote-video {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transform: none;
-    -webkit-transform: none;
 }
 .blur-status-badge {
     position: absolute;
@@ -313,9 +338,10 @@ html, body {
     backdrop-filter: blur(6px);
 }
 
+/* Floating toolbar inside video panel */
 .video-toolbar {
     position: absolute;
-    bottom: 20px;
+    bottom: 16px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
@@ -328,8 +354,9 @@ html, body {
     border-radius: 40px;
     border: 1px solid rgba(255, 255, 255, 0.2);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 20px rgba(99, 102, 241, 0.25);
-    z-index: 100 !important;
+    z-index: 100;
     pointer-events: auto;
+    white-space: nowrap;
 }
 .btn-tool {
     background: rgba(255, 255, 255, 0.1);
@@ -342,6 +369,7 @@ html, body {
     align-items: center;
     justify-content: center;
     transition: all 0.2s ease;
+    flex-shrink: 0;
 }
 .btn-tool:hover { background: rgba(255, 255, 255, 0.22); }
 .btn-tool.active { background: var(--primary); }
@@ -355,7 +383,81 @@ html, body {
     font-size: 13px;
 }
 
-/* Chat Messages Stream */
+/* ─── Voice Viewport ─────────────────────────────────────────────────────── */
+.voice-container {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+    padding: 32px 20px;
+}
+
+/* Animated ring around the avatar when audio is live */
+.voice-avatar-ring {
+    position: relative;
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.voice-avatar-ring.voice-active::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 2px solid var(--primary);
+    animation: voice-ring 1.8s ease-out infinite;
+    opacity: 0;
+}
+.voice-avatar-ring.voice-active::after {
+    content: "";
+    position: absolute;
+    inset: -16px;
+    border-radius: 50%;
+    border: 1px solid var(--neon-purple);
+    animation: voice-ring 1.8s ease-out infinite 0.6s;
+    opacity: 0;
+}
+@keyframes voice-ring {
+    0%   { transform: scale(0.9); opacity: 0.8; }
+    100% { transform: scale(1.4); opacity: 0; }
+}
+
+.voice-avatar {
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--neon-purple));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 30px var(--primary-glow);
+}
+
+.voice-status-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-main);
+    text-align: center;
+}
+.voice-hint-text {
+    font-size: 13px;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.voice-controls {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-top: 8px;
+}
+
+/* ─── Chat Messages Stream ───────────────────────────────────────────────── */
 .messages-container {
     flex: 1;
     overflow-y: auto;
@@ -363,6 +465,8 @@ html, body {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    /* Ensure it never shrinks below 0 in a flex column context */
+    min-height: 0;
 }
 .message-bubble {
     max-width: 75%;
@@ -395,11 +499,11 @@ html, body {
     color: var(--text-muted);
 }
 
-/* Control Bar */
+/* ─── Control Bar ────────────────────────────────────────────────────────── */
 .chat-controls {
-    flex-shrink: 0;          /* never let controls get squeezed off screen */
+    flex-shrink: 0;
     margin-top: 8px;
-    padding-bottom: env(safe-area-inset-bottom, 0px); /* iOS home-bar spacing */
+    padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 .controls-form {
     display: flex;
@@ -413,12 +517,12 @@ html, body {
     border-radius: var(--radius-sm);
 }
 .btn-action.searching { background: var(--warning); color: #000; }
-.btn-action.connected { background: var(--danger); color: #fff; }
+.btn-action.connected { background: var(--danger);  color: #fff; }
 .btn-action.next-partner { background: var(--success); color: #fff; }
 
 .input-wrapper {
     flex: 1;
-    min-width: 0; /* Prevent overflow in flex containers on mobile */
+    min-width: 0;
     display: flex;
     background: var(--bg-input);
     border: 1px solid var(--bg-card-border);
@@ -427,7 +531,7 @@ html, body {
 }
 .input-wrapper input {
     flex: 1;
-    min-width: 0; /* Prevent input from overflowing on small screens */
+    min-width: 0;
     background: transparent;
     border: none;
     padding: 12px 18px;
@@ -436,7 +540,7 @@ html, body {
     outline: none;
 }
 
-/* Modals & Overlays */
+/* ─── Modals & Overlays ──────────────────────────────────────────────────── */
 .modal-overlay {
     position: fixed;
     inset: 0;
@@ -462,7 +566,27 @@ html, body {
     position: relative;
 }
 
-/* ─── Responsive Mobile ──────────────────────────────────────────────────── */
+/* ─── Mode Selector Grid ─────────────────────────────────────────────────── */
+.mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto 24px auto;
+}
+@media (max-width: 360px) {
+    .mode-grid {
+        grid-template-columns: 1fr;
+        max-width: 100%;
+    }
+    .mode-grid .btn {
+        flex-direction: row !important;
+        padding: 12px 16px !important;
+    }
+}
+
+/* ─── Responsive: Mobile (≤ 768px) ──────────────────────────────────────── */
 @media (max-width: 768px) {
     .hide-mobile { display: none !important; }
 
@@ -474,7 +598,6 @@ html, body {
         overflow-x: hidden;
         overflow-y: auto;
     }
-    /* In chat mode — lock height to screen without body scroll */
     .app-container.chat-mode {
         height: 100dvh;
         min-height: 0;
@@ -494,16 +617,42 @@ html, body {
     .header-actions { gap: 5px !important; }
     .online-badge { padding: 3px 7px; font-size: 10px; }
 
-    /* Video — shrinks proportionally on mobile */
-    .video-container {
-        height: 42dvh;
-        max-height: 420px;
-        min-height: 200px;
+    /*
+     * Mobile split: stack vertically but media panel has a FIXED height
+     * so the chat panel below is always visible and scrollable.
+     */
+    .chat-viewport.media-mode {
+        flex-direction: column;
     }
+    .media-panel {
+        flex: 0 0 42dvh;    /* fixed height — never shrinks or grows */
+        max-height: 42dvh;
+        min-height: 180px;
+        border-right: none;
+        border-bottom: 1px solid var(--bg-card-border);
+    }
+    .chat-panel {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    /* Video inside media panel on mobile — fill the fixed height */
+    .video-container {
+        height: 100%;
+        border-radius: 0;
+    }
+    .voice-container {
+        padding: 16px 12px;
+        gap: 12px;
+    }
+    .voice-avatar { width: 64px; height: 64px; }
+    .voice-avatar-ring { width: 72px; height: 72px; }
+
     .local-video-wrapper {
-        top: 8px; right: 8px; bottom: auto;
-        width: 90px; height: 120px;
-        border-radius: 14px;
+        bottom: 60px; right: 8px;
+        width: 80px; height: 60px;
+        border-radius: 10px;
     }
     .video-toolbar {
         bottom: 10px;
@@ -511,48 +660,21 @@ html, body {
         gap: 8px;
     }
     .btn-tool { width: 36px; height: 36px; }
+    .btn-tool.blur-active { font-size: 11px; padding: 0 10px; }
 
-    /* Controls bar — always stays visible at bottom */
+    /* Controls bar */
     .chat-controls { margin-top: 4px; }
     .controls-form { gap: 5px; }
     .btn-action { min-width: 72px; padding: 9px 10px; font-size: 12px; }
     .input-wrapper input { padding: 9px 12px; font-size: 14px; }
     .controls-form button[type="submit"] { min-width: 44px; padding: 9px 12px; flex-shrink: 0; }
 
-    /* Messages take all remaining space and scroll */
+    /* Messages */
     .messages-container { padding: 12px; gap: 8px; }
     .message-bubble { font-size: 14px; padding: 10px 14px; max-width: 85%; }
 }
 
-@media (min-width: 769px) {
-    .chat-viewport:has(.video-container:not(.hidden)) {
-        display: grid;
-        grid-template-columns: 1.25fr 1fr;
-        grid-template-rows: 1fr;
-    }
-    .chat-viewport:has(.video-container:not(.hidden)) .video-container {
-        height: 100%;
-        border-bottom: none;
-        border-right: 1px solid var(--bg-card-border);
-    }
-}
-
-/* Mode Selector Grid — Responsive for very small screens */
-.mode-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    max-width: 520px;
-    width: 100%;
-    margin: 0 auto 24px auto;
-}
-@media (max-width: 360px) {
-    .mode-grid {
-        grid-template-columns: 1fr;
-        max-width: 100%;
-    }
-    .mode-grid .btn {
-        flex-direction: row !important;
-        padding: 12px 16px !important;
-    }
+/* ─── Responsive: Small desktop (769px–1024px) ───────────────────────────── */
+@media (min-width: 769px) and (max-width: 1024px) {
+    .media-panel { flex: 0 0 50%; }
 }

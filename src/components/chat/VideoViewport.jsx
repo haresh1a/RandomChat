@@ -20,6 +20,7 @@ export const VideoViewport = () => {
     requestMedia
   } = useWebRTC();
 
+  // Keep local video element in sync whenever the stream changes
   useEffect(() => {
     if (localVideoRef.current && localStreamRef?.current) {
       if (localVideoRef.current.srcObject !== localStreamRef.current) {
@@ -30,16 +31,22 @@ export const VideoViewport = () => {
   }, [localVideoRef, localStreamRef, chatState]);
 
   return (
+    /*
+     * .video-container now uses flex:1 / min-height:0 (set in CSS) so it fills
+     * the entire .media-panel height rather than being a fixed 380px block.
+     */
     <div className="video-container">
+      {/* Remote peer video — fills the panel */}
       <div className="remote-video-wrapper">
-        <video id="remote-video" ref={remoteVideoRef} autoPlay playsInline />
-        
+        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+        <video ref={remoteVideoRef} autoPlay playsInline />
+
         {chatState !== "CONNECTED" && (
           <div className="video-placeholder">
             <User size={48} style={{ opacity: 0.35 }} />
             {mediaError ? (
-              <div style={{ textAlign: "center" }}>
-                <p style={{ color: "var(--warning)", marginBottom: "10px" }}>{mediaError}</p>
+              <div style={{ textAlign: "center", padding: "0 16px" }}>
+                <p style={{ color: "var(--warning)", marginBottom: "10px", fontSize: "14px" }}>{mediaError}</p>
                 <button className="btn btn-primary" onClick={requestMedia}>
                   Allow Mic / Cam 🎥
                 </button>
@@ -55,16 +62,18 @@ export const VideoViewport = () => {
         )}
       </div>
 
-      {/* Floating Picture-in-Picture Local Canvas Preview */}
+      {/* Floating PiP — local camera canvas preview */}
       <div className="local-video-wrapper">
-        <canvas id="local-canvas" ref={localCanvasRef} />
+        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+        <canvas ref={localCanvasRef} />
+        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
         <video ref={localVideoRef} autoPlay playsInline muted className="hidden" />
         <span className="blur-status-badge">
-          {isBlurActive ? "AI Blur Active" : "Clear Stream"}
+          {isBlurActive ? "AI Blur" : "Clear"}
         </span>
       </div>
 
-      {/* Floating Pill Privacy Control Toolbar */}
+      {/* Floating control toolbar */}
       <div className="video-toolbar">
         <button
           className={`btn-tool ${isMicOn ? "active" : ""}`}
@@ -85,20 +94,20 @@ export const VideoViewport = () => {
         <button
           className="btn-tool"
           onClick={stopMatching}
-          title="End Call / Stop"
+          title="End Call"
           style={{ background: "rgba(239, 68, 68, 0.2)", border: "1px solid rgba(239, 68, 68, 0.5)", color: "#ef4444" }}
         >
           <PhoneOff size={16} />
         </button>
 
         <button
-          className={`btn-tool blur-active`}
+          className="btn-tool blur-active"
           onClick={toggleBlur}
           title="Toggle AI Face Blur"
           style={{ background: isBlurActive ? "#059669" : "rgba(255, 255, 255, 0.15)" }}
         >
           <Droplet size={16} />
-          <span>{isBlurActive ? "Unblur Face" : "Blur Face"}</span>
+          <span>{isBlurActive ? "Unblur" : "Blur"}</span>
         </button>
       </div>
     </div>

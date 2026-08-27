@@ -1,27 +1,47 @@
 import React from "react";
 import { useWebRTC } from "../../context/WebRTCContext.jsx";
-import { Mic, MicOff, Volume2, PhoneOff } from "lucide-react";
+import { Mic, MicOff, Volume2, VolumeX, PhoneOff } from "lucide-react";
 
 export const VoiceViewport = () => {
-  const { chatState, isMicOn, toggleMic, stopMatching, strangerInfo } = useWebRTC();
+  const { chatState, isMicOn, toggleMic, stopMatching, strangerInfo, remoteAudioRef, remoteStream } = useWebRTC();
+
+  const hasAudio = Boolean(remoteStream);
 
   return (
-    <div style={{ height: "240px", background: "radial-gradient(circle at center, #1e293b, #090d16)", borderBottom: "1px solid var(--bg-card-border)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative" }}>
-      <div style={{ position: "relative", width: "90px", height: "90px", borderRadius: "50%", background: "linear-gradient(135deg, var(--primary), var(--neon-purple))", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 30px var(--primary-glow)" }}>
-        <Volume2 size={36} color="#fff" />
+    <div className="voice-container">
+      {/*
+        FIX: This hidden <audio> element is wired to remoteAudioRef in WebRTCContext.
+        Without it, incoming voice audio from the peer connection has nowhere to play.
+        autoPlay is required — the browser will play as soon as srcObject is set.
+        muted=false (default) so we actually hear the partner.
+      */}
+      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+      <audio ref={remoteAudioRef} autoPlay playsInline style={{ display: "none" }} />
+
+      {/* Avatar ring with pulse animation when audio is live */}
+      <div className={`voice-avatar-ring${hasAudio && chatState === "CONNECTED" ? " voice-active" : ""}`}>
+        <div className="voice-avatar">
+          {hasAudio ? <Volume2 size={36} color="#fff" /> : <VolumeX size={36} color="#9ca3af" />}
+        </div>
       </div>
 
-      <p style={{ marginTop: "16px", fontSize: "15px", fontWeight: "600" }}>
+      <p className="voice-status-text">
         {chatState === "CONNECTED"
-          ? `Live Voice Call (${strangerInfo?.gender || "Stranger"})`
+          ? `🎙️ Live Voice Call${strangerInfo?.partnerGender ? ` · ${strangerInfo.partnerGender}` : ""}`
           : chatState === "SEARCHING" || chatState === "WAITING"
-          ? "Searching for a voice partner..."
+          ? "🔍 Searching for a voice partner..."
           : "Voice Call Ready"}
       </p>
 
-      <div style={{ position: "absolute", bottom: "16px", display: "flex", gap: "10px" }}>
+      {chatState === "CONNECTED" && (
+        <p className="voice-hint-text">
+          {hasAudio ? "✅ Audio connected" : "⏳ Waiting for partner audio..."}
+        </p>
+      )}
+
+      <div className="voice-controls">
         <button
-          className={`btn-tool ${isMicOn ? "active" : ""}`}
+          className={`btn-tool${isMicOn ? " active" : ""}`}
           onClick={toggleMic}
           title={isMicOn ? "Mute Mic" : "Unmute Mic"}
         >
