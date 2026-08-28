@@ -1,27 +1,19 @@
 import React, { useState, useEffect } from "react";
 import { useWebRTC } from "../../context/WebRTCContext.jsx";
-import { useAuth } from "../../context/AuthContext.jsx";
-import { Send, SkipForward, Square, Mic, MicOff, Video, VideoOff, Flag } from "lucide-react";
+import { Send, SkipForward, Square, Flag } from "lucide-react";
 
 const MAX_MSG_LENGTH = 1000;
 
 export const ChatControls = ({ onGoHome, onReport }) => {
   const {
     chatState,
-    startMatching,
     stopMatching,
     nextPartner,
     sendMessage,
     sendTyping,
-    isMicOn,
-    isCamOn,
-    toggleMic,
-    toggleCam,
   } = useWebRTC();
 
-  const { chatMode } = useAuth();
   const [text, setText] = useState("");
-  const isMediaMode = chatMode === "voice" || chatMode === "video";
 
   const handleSend = (e) => {
     e.preventDefault();
@@ -54,7 +46,7 @@ export const ChatControls = ({ onGoHome, onReport }) => {
   return (
     <div className="chat-controls">
       <form onSubmit={handleSend} className="controls-form">
-        {/* Left: action button + media toggles */}
+        {/* Left: action button + report button */}
         <div className="controls-left">
           {isSearching && (
             <button
@@ -93,41 +85,6 @@ export const ChatControls = ({ onGoHome, onReport }) => {
               <SkipForward size={14} aria-hidden="true" />
               New Partner
             </button>
-          )}
-
-          {/* Mic/Cam toggles — visible in media mode */}
-          {isMediaMode && isConnected && (
-            <>
-              <button
-                type="button"
-                className={`btn-tool ${isMicOn ? "active" : ""}`}
-                onClick={toggleMic}
-                title={isMicOn ? "Mute microphone" : "Unmute microphone"}
-                aria-label={isMicOn ? "Mute microphone" : "Unmute microphone"}
-                aria-pressed={isMicOn}
-              >
-                {isMicOn
-                  ? <Mic size={16} aria-hidden="true" />
-                  : <MicOff size={16} aria-hidden="true" />
-                }
-              </button>
-
-              {chatMode === "video" && (
-                <button
-                  type="button"
-                  className={`btn-tool ${isCamOn ? "active" : ""}`}
-                  onClick={toggleCam}
-                  title={isCamOn ? "Turn camera off" : "Turn camera on"}
-                  aria-label={isCamOn ? "Turn camera off" : "Turn camera on"}
-                  aria-pressed={isCamOn}
-                >
-                  {isCamOn
-                    ? <Video size={16} aria-hidden="true" />
-                    : <VideoOff size={16} aria-hidden="true" />
-                  }
-                </button>
-              )}
-            </>
           )}
 
           {/* Report button */}

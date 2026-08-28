@@ -29,13 +29,15 @@ export const WebRTCProvider = ({ children }) => {
 
   const localVideoRef  = useRef(null);
   const localCanvasRef = useRef(null);
-  const remoteVideoRef = useRef(null); // <video> for video mode
-  const remoteAudioRef = useRef(null); // <audio> for voice mode — FIX: was missing
+  const remoteVideoRef = useRef(null);
+  const remoteAudioRef = useRef(null);
 
-  const localStreamRef    = useRef(null);
-  const peerConnectionRef = useRef(null);
-  const typingTimeoutRef  = useRef(null);
-  // FIX: keep current chatMode in a ref so async callbacks always see the live value
+  const localStreamRef          = useRef(null);
+  const peerConnectionRef       = useRef(null);
+  const typingTimeoutRef        = useRef(null);
+  const pendingIceCandidatesRef = useRef([]);
+  const setupPromiseRef         = useRef(null);
+
   const chatModeRef = useRef(chatMode);
   useEffect(() => { chatModeRef.current = chatMode; }, [chatMode]);
 
@@ -52,10 +54,29 @@ export const WebRTCProvider = ({ children }) => {
     if (localVideoRef.current) localVideoRef.current.srcObject = null;
   }, []);
 
-  // ─── Request mic/cam ─────────────────────────────────────────────────────────
+  // ─── Request mic/cam (with live stream reuse) ─────────────────────────────────
   const requestMedia = useCallback(async (currentMode) => {
     const modeToUse = currentMode || chatModeRef.current;
     if (modeToUse === "text") return null;
+
+    // Fast-path: If we already have live media tracks for this mode, reuse them!
+    if (localStreamRef.current) {
+      const audioTracks = localStreamRef.current.getAudioTracks().filter((t) => t.readyState === "live");
+      const videoTracks = localStreamRef.current.getVideoTracks().filter((t) => t.readyState === "live");
+      const hasAudio = audioTracks.length > 0;
+      const hasVideo = videoTracks.length > 0;
+
+      if (modeToUse === "voice" && hasAudio) {
+        return localStreamRef.current;
+      }
+      if (modeToUse === "video" && hasAudio && hasVideo) {
+        if (localVideoRef.current && localVideoRef.current.srcObject !== localStreamRef.current) {
+          localVideoRef.current.srcObject = localStreamRef.current;
+          localVideoRef.current.play().catch(() => {});
+        }
+        return localStreamRef.current;
+      }
+    }
 
     stopLocalTracks();
     setMediaError(null);
@@ -70,7 +91,7 @@ export const WebRTCProvider = ({ children }) => {
           audio: { echoCancellation: true, noiseSuppression: true, sampleRate: 44100 }
         });
       } catch {
-        // Fallback to default constraints
+        // Fallback to basic constraints
         stream = await navigator.mediaDevices.getUserMedia({
           video: modeToUse === "video",
           audio: true
@@ -100,15 +121,14 @@ export const WebRTCProvider = ({ children }) => {
       peerConnectionRef.current.close();
       peerConnectionRef.current = null;
     }
+    setupPromiseRef.current = null;
+    pendingIceCandidatesRef.current = [];
     setRemoteStream(null);
     if (remoteVideoRef.current) remoteVideoRef.current.srcObject = null;
-    // FIX: also clear the audio element used by voice mode
     if (remoteAudioRef.current) remoteAudioRef.current.srcObject = null;
   }, []);
 
-  // ─── Attach remote stream to the correct output element ──────────────────────
-  // Video mode → <video ref={remoteVideoRef} />
-  // Voice mode → <audio ref={remoteAudioRef} autoPlay /> (rendered inside VoiceViewport)
+  // ─── Attach remote stream ────────────────────────────────────────────────────
   const attachRemoteStream = useCallback((stream, mode) => {
     setRemoteStream(stream);
     const modeToUse = mode || chatModeRef.current;
@@ -116,77 +136,105 @@ export const WebRTCProvider = ({ children }) => {
       remoteVideoRef.current.srcObject = stream;
       remoteVideoRef.current.play().catch(() => {});
     } else if (remoteAudioRef.current) {
-      // Voice mode: pipe audio into a dedicated <audio> element
       remoteAudioRef.current.srcObject = stream;
       remoteAudioRef.current.play().catch(() => {});
     }
   }, []);
 
-  // ─── Setup WebRTC peer connection ─────────────────────────────────────────────
-  const setupWebRTC = useCallback(async (isInitiator, currentMode) => {
-    closePeerConnection();
-
-    // FIX: always resolve mode from the ref so stale closures can't pick "text"
-    const modeToUse = currentMode || chatModeRef.current;
-    if (modeToUse !== "text") {
-      await requestMedia(modeToUse);
-    }
-
-    const pc = new RTCPeerConnection(RTC_CONFIG);
-    peerConnectionRef.current = pc;
-
-    // Add local tracks
-    let outgoingStream = localStreamRef.current;
-    if (modeToUse === "video" && getCanvasStream) {
-      const canvasStream = getCanvasStream();
-      if (canvasStream && canvasStream.getVideoTracks().length > 0) {
-        const audioTrack = outgoingStream ? outgoingStream.getAudioTracks()[0] : null;
-        const videoTrack = canvasStream.getVideoTracks()[0];
-        outgoingStream = new MediaStream();
-        if (videoTrack) outgoingStream.addTrack(videoTrack);
-        if (audioTrack)  outgoingStream.addTrack(audioTrack);
-      }
-    }
-    if (outgoingStream) {
-      outgoingStream.getTracks().forEach((track) => pc.addTrack(track, outgoingStream));
-    }
-
-    // FIX: capture modeToUse in the ontrack closure so it always has the right value
-    pc.ontrack = (event) => {
-      if (event.streams && event.streams[0]) {
-        attachRemoteStream(event.streams[0], modeToUse);
-      }
-    };
-
-    pc.onicecandidate = (event) => {
-      if (event.candidate && socket) {
-        socket.emit("webrtc-ice-candidate", { candidate: event.candidate });
-      }
-    };
-
-    pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "failed") {
-        console.warn("[WebRTC] Connection failed — attempting ICE restart");
-        try { pc.restartIce(); } catch (e) {}
-      }
-    };
-
-    if (isInitiator) {
+  // ─── Flush queued ICE candidates ─────────────────────────────────────────────
+  const flushPendingIceCandidates = useCallback(async (pc) => {
+    if (!pc || !pc.remoteDescription) return;
+    while (pendingIceCandidatesRef.current.length > 0) {
+      const cand = pendingIceCandidatesRef.current.shift();
       try {
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        socket.emit("webrtc-offer", { offer });
+        await pc.addIceCandidate(new RTCIceCandidate(cand));
       } catch (e) {
-        console.error("[WebRTC] Create offer error:", e);
+        console.warn("[WebRTC] Flush ICE candidate error:", e);
       }
     }
+  }, []);
+
+  // ─── Setup WebRTC peer connection (Single-flight safe) ─────────────────────────
+  const setupWebRTC = useCallback(async (isInitiator, currentMode) => {
+    // If a setup is already running, wait for it
+    if (setupPromiseRef.current) {
+      return setupPromiseRef.current;
+    }
+
+    const runSetup = async () => {
+      closePeerConnection();
+
+      const modeToUse = currentMode || chatModeRef.current;
+      if (modeToUse !== "text") {
+        await requestMedia(modeToUse);
+      }
+
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      peerConnectionRef.current = pc;
+
+      // Add local tracks
+      let outgoingStream = localStreamRef.current;
+      if (modeToUse === "video" && getCanvasStream) {
+        const canvasStream = getCanvasStream();
+        if (canvasStream && canvasStream.getVideoTracks().length > 0) {
+          const audioTrack = outgoingStream ? outgoingStream.getAudioTracks()[0] : null;
+          const videoTrack = canvasStream.getVideoTracks()[0];
+          outgoingStream = new MediaStream();
+          if (videoTrack) outgoingStream.addTrack(videoTrack);
+          if (audioTrack) outgoingStream.addTrack(audioTrack);
+        }
+      }
+      if (outgoingStream) {
+        outgoingStream.getTracks().forEach((track) => pc.addTrack(track, outgoingStream));
+      }
+
+      pc.ontrack = (event) => {
+        if (event.streams && event.streams[0]) {
+          attachRemoteStream(event.streams[0], modeToUse);
+        }
+      };
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate && socket) {
+          socket.emit("webrtc-ice-candidate", { candidate: event.candidate });
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === "failed") {
+          console.warn("[WebRTC] Connection failed — attempting ICE restart");
+          try { pc.restartIce(); } catch (e) {}
+        }
+      };
+
+      if (isInitiator) {
+        try {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          socket.emit("webrtc-offer", { offer });
+        } catch (e) {
+          console.error("[WebRTC] Create offer error:", e);
+        }
+      }
+
+      return pc;
+    };
+
+    setupPromiseRef.current = runSetup().finally(() => {
+      setupPromiseRef.current = null;
+    });
+
+    return setupPromiseRef.current;
   }, [closePeerConnection, getCanvasStream, requestMedia, socket, attachRemoteStream]);
 
-  // Stable refs for socket callbacks (prevent listener churn)
-  const setupWebRTCRef        = useRef(setupWebRTC);
-  const closePeerConnectionRef = useRef(closePeerConnection);
+  // Stable refs for socket callbacks
+  const setupWebRTCRef                 = useRef(setupWebRTC);
+  const closePeerConnectionRef         = useRef(closePeerConnection);
+  const flushPendingIceCandidatesRef   = useRef(flushPendingIceCandidates);
+
   useEffect(() => { setupWebRTCRef.current = setupWebRTC; }, [setupWebRTC]);
   useEffect(() => { closePeerConnectionRef.current = closePeerConnection; }, [closePeerConnection]);
+  useEffect(() => { flushPendingIceCandidatesRef.current = flushPendingIceCandidates; }, [flushPendingIceCandidates]);
 
   // ─── Socket event listeners ───────────────────────────────────────────────────
   useEffect(() => {
@@ -231,15 +279,20 @@ export const WebRTCProvider = ({ children }) => {
     const handlePartnerStopTyping = () => setIsPartnerTyping(false);
 
     const handleOffer = async ({ offer }) => {
-      // FIX: pass chatModeRef.current so the non-initiator always uses the live mode
+      // If a setup is in-flight, await it first
+      if (setupPromiseRef.current) {
+        await setupPromiseRef.current;
+      }
       if (!peerConnectionRef.current) {
         await setupWebRTCRef.current(false, chatModeRef.current);
       }
       try {
-        if (peerConnectionRef.current) {
-          await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(offer));
-          const answer = await peerConnectionRef.current.createAnswer();
-          await peerConnectionRef.current.setLocalDescription(answer);
+        const pc = peerConnectionRef.current;
+        if (pc) {
+          await pc.setRemoteDescription(new RTCSessionDescription(offer));
+          await flushPendingIceCandidatesRef.current(pc);
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
           socket.emit("webrtc-answer", { answer });
         }
       } catch (e) {
@@ -248,18 +301,28 @@ export const WebRTCProvider = ({ children }) => {
     };
 
     const handleAnswer = async ({ answer }) => {
-      if (!peerConnectionRef.current) return;
+      if (setupPromiseRef.current) {
+        await setupPromiseRef.current;
+      }
+      const pc = peerConnectionRef.current;
+      if (!pc) return;
       try {
-        await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(answer));
+        await pc.setRemoteDescription(new RTCSessionDescription(answer));
+        await flushPendingIceCandidatesRef.current(pc);
       } catch (e) {
         console.error("[WebRTC] Handle answer error:", e);
       }
     };
 
     const handleIceCandidate = async ({ candidate }) => {
-      if (!peerConnectionRef.current) return;
+      const pc = peerConnectionRef.current;
+      if (!pc || !pc.remoteDescription) {
+        // Queue candidates that arrive before remoteDescription is ready
+        pendingIceCandidatesRef.current.push(candidate);
+        return;
+      }
       try {
-        await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(candidate));
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
       } catch (e) {
         console.error("[WebRTC] Handle ICE error:", e);
       }
@@ -300,7 +363,7 @@ export const WebRTCProvider = ({ children }) => {
 
     const targetMode    = overrideMode || chatModeRef.current || localStorage.getItem("chat_mode") || "text";
     const targetGender  = gender || localStorage.getItem("user_gender") || "Unspecified";
-    const prefGender    = localStorage.getItem("preferred_gender") || "Any";
+    const prefGender    = localStorage.getItem("preferred_gender") || localStorage.getItem("gender_filter") || "Any";
     const prefCountry   = localStorage.getItem("preferred_country") || "Any";
 
     const payload = { username: "Stranger", gender: targetGender, mode: targetMode, preferredGender: prefGender, preferredCountry: prefCountry };
@@ -315,30 +378,28 @@ export const WebRTCProvider = ({ children }) => {
       socket.emit("next-partner-cancel");
     }
     closePeerConnection();
-    stopLocalTracks();
     setChatState("DISCONNECTED");
     setMessages((prev) => [...prev, { sender: "system", text: "⏹ Chat stopped. Click 'New Partner' to search again." }]);
-  }, [socket, closePeerConnection, stopLocalTracks]);
+  }, [socket, closePeerConnection]);
 
   const nextPartner = useCallback(() => {
     if (!socket) return;
     if (!socket.connected) socket.connect();
 
     closePeerConnection();
-    stopLocalTracks();
     setChatState("WAITING");
     setMessages([{ sender: "system", text: "🔍 Looking for a new partner..." }]);
 
     const targetMode   = chatModeRef.current || localStorage.getItem("chat_mode") || "text";
     const targetGender = gender || localStorage.getItem("user_gender") || "Unspecified";
-    const prefGender   = localStorage.getItem("preferred_gender") || "Any";
+    const prefGender   = localStorage.getItem("preferred_gender") || localStorage.getItem("gender_filter") || "Any";
     const prefCountry  = localStorage.getItem("preferred_country") || "Any";
 
     const payload = { username: "Stranger", gender: targetGender, mode: targetMode, preferredGender: prefGender, preferredCountry: prefCountry };
 
     if (socket.connected) socket.emit("next-partner", payload);
     else socket.once("connect", () => socket.emit("next-partner", payload));
-  }, [socket, gender, closePeerConnection, stopLocalTracks]);
+  }, [socket, gender, closePeerConnection]);
 
   const sendMessage = useCallback((text) => {
     if (!socket || chatState !== "CONNECTED" || !text.trim()) return;
