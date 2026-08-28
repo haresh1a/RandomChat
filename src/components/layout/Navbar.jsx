@@ -1,106 +1,142 @@
-import React from "react";
+import React, { useState } from "react";
+import { MessageSquare, Menu, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useSocket } from "../../context/SocketContext.jsx";
-import { Crown, User, LogOut, MessageSquare, Send, Home } from "lucide-react";
 
 export const Navbar = ({ onOpenAuth, onOpenPricing, view, onGoHome }) => {
   const { user, logout } = useAuth();
-  const { onlineCount } = useSocket();
+  const { onlineCount, isConnected } = useSocket();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const isChat    = view === "chat";
+  const countText = onlineCount > 0
+    ? `${onlineCount.toLocaleString()} online`
+    : isConnected ? "Connected" : "Connecting…";
+
+  const handleLogoClick = (e) => {
+    e.preventDefault();
+    if (isChat) onGoHome();
+  };
 
   return (
-    <header className="app-header">
-      {/* Logo — clicking always goes to home */}
+    <header className="app-header" role="banner">
+      {/* Brand */}
       <a
         href="/"
         className="brand-logo"
-        onClick={(e) => {
-          e.preventDefault();
-          window.location.hash = "";
-          if (onGoHome) onGoHome();
-        }}
-        title="RandomChat Home"
+        onClick={handleLogoClick}
+        aria-label="RandomChat — go to homepage"
       >
-        <MessageSquare className="brand-logo-icon" />
-        <span>
-          Random<span className="highlight">Chat</span>
-        </span>
+        <MessageSquare
+          size={22}
+          className="brand-logo-icon"
+          aria-hidden="true"
+        />
+        Random<span className="highlight">Chat</span>
       </a>
 
+      {/* Desktop nav links — only on landing */}
+      {!isChat && (
+        <nav className="nav-links hide-mobile" aria-label="Main navigation">
+          <a href="#how-it-works" className="nav-link">How It Works</a>
+          <a href="#chat-modes"   className="nav-link">Chat Modes</a>
+          <a href="#safety"       className="nav-link">Safety</a>
+          <a href="/faq"          className="nav-link">FAQ</a>
+        </nav>
+      )}
+
+      {/* Right side actions */}
       <div className="header-actions">
-        {/* In chat view — show a Home button for easy navigation back */}
-        {view === "chat" && (
-          <button
-            className="btn btn-secondary"
-            onClick={onGoHome}
-            title="Go Back to Home"
-            style={{ padding: "8px 14px" }}
-          >
-            <Home size={16} />
-            <span className="hide-mobile">Home</span>
-          </button>
-        )}
+        {/* Online badge */}
+        <div className="online-badge" aria-live="polite" aria-label={countText}>
+          <span className="pulse-dot" aria-hidden="true" />
+          <span className="hide-mobile">{countText}</span>
+        </div>
 
-        {/* Premium button — only show on landing */}
-        {view !== "chat" && (
-          <button
-            className="btn btn-secondary"
-            onClick={onOpenPricing}
-            title="View Subscription Plans"
-          >
-            <Crown className="text-warning" size={16} />
-            <span className="hide-mobile">Premium</span>
-          </button>
-        )}
-
+        {/* Auth actions */}
         {user ? (
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+          <>
             <span
-              className="btn btn-secondary"
-              title={`Signed in as ${user.username}`}
-              style={{ maxWidth: "140px" }}
+              className="hide-mobile"
+              style={{ fontSize: "13px", color: "var(--text-muted)", maxWidth: "100px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+              title={user.username}
             >
-              <User size={16} className="text-success" />
-              <span
-                className="hide-mobile"
-                style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-              >
-                {user.username}
-              </span>
+              {user.username}
             </span>
             <button
-              className="btn btn-danger-soft"
+              className="btn btn-secondary btn-sm"
               onClick={logout}
-              title="Sign Out"
+              aria-label="Sign out of your account"
             >
-              <LogOut size={16} />
-              <span className="hide-mobile">Logout</span>
+              Sign Out
             </button>
-          </div>
+          </>
         ) : (
-          <button className="btn btn-secondary" onClick={onOpenAuth}>
-            <User size={16} />
-            <span>Sign In</span>
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={onOpenAuth}
+            aria-label="Sign in or create an account"
+          >
+            Sign In
           </button>
         )}
 
-        {/* Telegram bot link — only on landing */}
-        {view !== "chat" && (
-          <a
-            href="http://t.me/RandomChatXOBot"
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn-telegram hide-mobile"
-            title="Chat on Telegram"
-          >
-            <Send size={14} />
-            <span>Bot</span>
-          </a>
+        {/* Mobile hamburger */}
+        {!isChat && (
+          <div style={{ position: "relative" }}>
+            <button
+              className="nav-hamburger"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+            >
+              {menuOpen
+                ? <X size={16} aria-hidden="true" />
+                : <>
+                    <span aria-hidden="true" />
+                    <span aria-hidden="true" />
+                    <span aria-hidden="true" />
+                  </>
+              }
+            </button>
+
+            {menuOpen && (
+              <nav
+                className="mobile-nav-menu open"
+                role="menu"
+                aria-label="Mobile navigation"
+              >
+                <a href="#how-it-works" className="nav-link" role="menuitem" onClick={() => setMenuOpen(false)}>How It Works</a>
+                <a href="#chat-modes"   className="nav-link" role="menuitem" onClick={() => setMenuOpen(false)}>Chat Modes</a>
+                <a href="#safety"       className="nav-link" role="menuitem" onClick={() => setMenuOpen(false)}>Safety</a>
+                <a href="/faq"          className="nav-link" role="menuitem" onClick={() => setMenuOpen(false)}>FAQ</a>
+                {!user && (
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() => { setMenuOpen(false); onOpenAuth(); }}
+                    style={{ margin: "4px 8px 0" }}
+                    role="menuitem"
+                    aria-label="Sign in or create account"
+                  >
+                    Sign In
+                  </button>
+                )}
+              </nav>
+            )}
+          </div>
         )}
 
-        <div className="online-badge">
-          <span className="pulse-dot"></span>
-          <span>{onlineCount > 0 ? `${onlineCount} Online` : "Connecting..."}</span>
-        </div>
+        {/* In chat: back button */}
+        {isChat && (
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={onGoHome}
+            aria-label="Go back to home page"
+          >
+            ← Home
+          </button>
+        )}
       </div>
     </header>
   );

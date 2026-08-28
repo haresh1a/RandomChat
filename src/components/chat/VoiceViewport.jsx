@@ -1,60 +1,108 @@
 import React from "react";
 import { useWebRTC } from "../../context/WebRTCContext.jsx";
-import { Mic, MicOff, Volume2, VolumeX, PhoneOff } from "lucide-react";
+import { Mic, MicOff, Volume2, VolumeX, PhoneOff, Flag, SkipForward } from "lucide-react";
 
-export const VoiceViewport = () => {
-  const { chatState, isMicOn, toggleMic, stopMatching, strangerInfo, remoteAudioRef, remoteStream } = useWebRTC();
+export const VoiceViewport = ({ onReport, onNext }) => {
+  const {
+    chatState,
+    isMicOn,
+    toggleMic,
+    stopMatching,
+    nextPartner,
+    strangerInfo,
+    remoteAudioRef,
+    remoteStream,
+  } = useWebRTC();
 
-  const hasAudio = Boolean(remoteStream);
+  const hasAudio   = Boolean(remoteStream);
+  const isConnected = chatState === "CONNECTED";
+  const isWaiting   = chatState === "WAITING" || chatState === "SEARCHING";
+
+  const partnerLabel = strangerInfo?.partnerName
+    ? strangerInfo.partnerName
+    : strangerInfo?.partnerGender
+    ? `Stranger (${strangerInfo.partnerGender})`
+    : "Stranger";
 
   return (
-    <div className="voice-container">
-      {/*
-        FIX: This hidden <audio> element is wired to remoteAudioRef in WebRTCContext.
-        Without it, incoming voice audio from the peer connection has nowhere to play.
-        autoPlay is required — the browser will play as soon as srcObject is set.
-        muted=false (default) so we actually hear the partner.
-      */}
+    <div className="voice-container" role="region" aria-label="Voice call area">
+      {/* Hidden audio element for remote voice */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-      <audio ref={remoteAudioRef} autoPlay playsInline style={{ display: "none" }} />
+      <audio ref={remoteAudioRef} autoPlay playsInline style={{ display: "none" }} aria-hidden="true" />
 
-      {/* Avatar ring with pulse animation when audio is live */}
-      <div className={`voice-avatar-ring${hasAudio && chatState === "CONNECTED" ? " voice-active" : ""}`}>
+      {/* Animated avatar ring */}
+      <div
+        className={`voice-avatar-ring${hasAudio && isConnected ? " voice-active" : ""}`}
+        aria-hidden="true"
+      >
         <div className="voice-avatar">
-          {hasAudio ? <Volume2 size={36} color="#fff" /> : <VolumeX size={36} color="#9ca3af" />}
+          {hasAudio
+            ? <Volume2 size={36} color="#fff" aria-hidden="true" />
+            : <VolumeX size={36} color="#94a3b8" aria-hidden="true" />
+          }
         </div>
       </div>
 
-      <p className="voice-status-text">
-        {chatState === "CONNECTED"
-          ? `🎙️ Live Voice Call${strangerInfo?.partnerGender ? ` · ${strangerInfo.partnerGender}` : ""}`
-          : chatState === "SEARCHING" || chatState === "WAITING"
-          ? "🔍 Searching for a voice partner..."
+      <p className="voice-status-text" aria-live="polite">
+        {isConnected
+          ? `Live Voice Call · ${partnerLabel}`
+          : isWaiting
+          ? "Finding a voice partner…"
           : "Voice Call Ready"}
       </p>
 
-      {chatState === "CONNECTED" && (
-        <p className="voice-hint-text">
-          {hasAudio ? "✅ Audio connected" : "⏳ Waiting for partner audio..."}
+      {isConnected && (
+        <p className="voice-hint-text" aria-live="polite">
+          {hasAudio ? "Audio connected" : "Waiting for partner audio…"}
         </p>
       )}
 
-      <div className="voice-controls">
+      {/* Controls */}
+      <div className="voice-controls" role="toolbar" aria-label="Voice call controls">
         <button
           className={`btn-tool${isMicOn ? " active" : ""}`}
           onClick={toggleMic}
-          title={isMicOn ? "Mute Mic" : "Unmute Mic"}
+          title={isMicOn ? "Mute mic" : "Unmute mic"}
+          aria-label={isMicOn ? "Mute microphone" : "Unmute microphone"}
+          aria-pressed={isMicOn}
         >
-          {isMicOn ? <Mic size={18} /> : <MicOff size={18} />}
+          {isMicOn
+            ? <Mic size={18} aria-hidden="true" />
+            : <MicOff size={18} aria-hidden="true" />
+          }
         </button>
 
+        {isConnected && (
+          <button
+            className="btn-tool"
+            onClick={onNext || nextPartner}
+            title="Skip to next partner (Esc)"
+            aria-label="Skip to next voice partner"
+            style={{ background: "rgba(245,158,11,0.18)", borderColor: "rgba(245,158,11,0.35)", color: "var(--warning)" }}
+          >
+            <SkipForward size={17} aria-hidden="true" />
+          </button>
+        )}
+
+        {isConnected && (
+          <button
+            className="btn-tool danger"
+            onClick={onReport}
+            title="Report this user"
+            aria-label="Report this user for inappropriate behavior"
+          >
+            <Flag size={16} aria-hidden="true" />
+          </button>
+        )}
+
         <button
-          className="btn-tool"
+          className="btn-tool danger"
           onClick={stopMatching}
-          title="End Call / Stop"
-          style={{ background: "rgba(239, 68, 68, 0.2)", border: "1px solid rgba(239, 68, 68, 0.5)", color: "#ef4444" }}
+          title="End call"
+          aria-label="End this voice call"
+          style={{ background: "rgba(239,68,68,0.2)", borderColor: "rgba(239,68,68,0.4)", color: "#f87171" }}
         >
-          <PhoneOff size={16} />
+          <PhoneOff size={17} aria-hidden="true" />
         </button>
       </div>
     </div>

@@ -11,6 +11,7 @@ import { Server } from "socket.io";
 import { connectDB } from "./utils/db.js";
 import authRoutes from "./routes/auth.js";
 import apiRoutes from "./routes/api.js";
+import reportRoutes from "./routes/report.js";
 import { registerSocketHandlers } from "./routes/sockets.js";
 
 dotenv.config();
@@ -214,6 +215,16 @@ app.get("/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api",      apiRoutes);
+
+const reportRateLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000, // 5 minutes
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many reports. Please wait before submitting again." }
+});
+app.use("/api/report", reportRateLimiter);
+app.use("/api/report", reportRoutes);
 
 // ─── Socket.IO ────────────────────────────────────────────────────────────────
 

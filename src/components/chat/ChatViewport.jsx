@@ -5,10 +5,11 @@ import { VideoViewport } from "./VideoViewport.jsx";
 import { VoiceViewport } from "./VoiceViewport.jsx";
 import { MessagesList } from "./MessagesList.jsx";
 import { ChatControls } from "./ChatControls.jsx";
+import { PartnerHeader } from "./PartnerHeader.jsx";
 
-export const ChatViewport = ({ onGoHome }) => {
+export const ChatViewport = ({ onGoHome, onReport, onBlock }) => {
   const { chatMode } = useAuth();
-  const { startMatching } = useWebRTC();
+  const { startMatching, chatState, nextPartner } = useWebRTC();
 
   useEffect(() => {
     startMatching();
@@ -16,31 +17,44 @@ export const ChatViewport = ({ onGoHome }) => {
   }, []);
 
   const isMediaMode = chatMode === "video" || chatMode === "voice";
+  const isWaiting   = chatState === "WAITING" || chatState === "SEARCHING";
 
   return (
-    <div className="chat-area">
-      {/*
-        Layout strategy:
-        - Text mode:  single column — messages fill the space, controls at bottom.
-        - Video/Voice: two-column split — media panel LEFT, chat panel RIGHT.
-          This ensures the video/voice UI is always visible even while typing.
-      */}
+    <div className="chat-area" role="main" aria-label="Chat interface">
       <div className={`chat-viewport ${isMediaMode ? "media-mode" : ""}`}>
-        {/* Left / top panel — only rendered in video or voice mode */}
+        {/* Media panel — left on desktop, top on mobile */}
         {isMediaMode && (
           <div className="media-panel">
-            {chatMode === "video" && <VideoViewport />}
-            {chatMode === "voice" && <VoiceViewport />}
+            {chatMode === "video" && (
+              <VideoViewport
+                onReport={onReport}
+                onNext={nextPartner}
+              />
+            )}
+            {chatMode === "voice" && (
+              <VoiceViewport
+                onReport={onReport}
+                onNext={nextPartner}
+              />
+            )}
           </div>
         )}
 
-        {/* Right / bottom panel — always present */}
+        {/* Chat panel — always visible */}
         <div className="chat-panel">
+          {/* Partner info header */}
+          <PartnerHeader onReport={onReport} onBlock={onBlock} />
+
+          {/* Messages */}
           <MessagesList />
         </div>
       </div>
 
-      <ChatControls onGoHome={onGoHome} />
+      {/* Bottom control bar */}
+      <ChatControls
+        onGoHome={onGoHome}
+        onReport={onReport}
+      />
     </div>
   );
 };

@@ -95,9 +95,18 @@ const matchHistorySchema = new mongoose.Schema({
 // Index for efficient history queries (user's recent matches)
 matchHistorySchema.index({ user: 1, createdAt: -1 });
 
+const reportSchema = new mongoose.Schema({
+    reason:           { type: String, required: true, enum: ["harassment", "inappropriate", "spam", "scam", "hate", "impersonation", "other"] },
+    description:      { type: String, default: "", maxlength: 500 },
+    reporterSocketId: { type: String, default: "" },
+    createdAt:        { type: Date, default: Date.now }
+});
+reportSchema.index({ createdAt: -1 });
+
 // ─── Models ───────────────────────────────────────────────────────────────────
 
 export const User          = mongoose.model("User",          userSchema);
 export const Friend        = mongoose.model("Friend",        friendSchema);
 export const DirectMessage = mongoose.model("DirectMessage", directMessageSchema);
 export const MatchHistory  = mongoose.model("MatchHistory",  matchHistorySchema);
+export const Report        = mongoose.model("Report",        reportSchema);

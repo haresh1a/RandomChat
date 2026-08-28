@@ -30,6 +30,7 @@ vi.mock("../utils/db.js", () => {
         Friend:        { find: vi.fn(), findOne: vi.fn(), create: vi.fn(), findOneAndUpdate: vi.fn(), findOneAndDelete: vi.fn() },
         DirectMessage: { find: vi.fn(), create: vi.fn() },
         MatchHistory:  { find: vi.fn(), create: vi.fn() },
+        Report:        { create: vi.fn() },
         _fakeUser: fakeUser
     };
 });
@@ -45,7 +46,8 @@ import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import authRoutes from "../routes/auth.js";
 import apiRoutes  from "../routes/api.js";
-import { User, Friend, MatchHistory, _fakeUser } from "../utils/db.js";
+import reportRoutes from "../routes/report.js";
+import { User, Friend, MatchHistory, Report, _fakeUser } from "../utils/db.js";
 import { sendOTPEmail } from "../utils/email.js";
 
 // ─── Build a minimal test app (no listen) ─────────────────────────────────────
@@ -56,8 +58,9 @@ function buildApp() {
     app.use(Express.json());
     app.use(cookieParser());
     app.get("/health", (req, res) => res.json({ status: "ok" }));
-    app.use("/api/auth", authRoutes);
-    app.use("/api",      apiRoutes);
+    app.use("/api/auth",   authRoutes);
+    app.use("/api/report", reportRoutes);
+    app.use("/api",        apiRoutes);
     return app;
 }
 
@@ -300,3 +303,28 @@ describe("GET /api/user/history", () => {
         expect(Array.isArray(res.body.history)).toBe(true);
     });
 });
+
+// ─── POST /api/report ─────────────────────────────────────────────────────────
+
+describe("POST /api/report", () => {
+    it("rejects invalid or missing reason", async () => {
+        const res = await request(buildApp())
+            .post("/api/report")
+            .send({ reason: "fake_reason", description: "testing" });
+        expect(res.status).toBe(400);
+    });
+
+    it("accepts valid report submission", async () => {
+        Report.create.mockResolvedValue({ _id: "report123" });
+        const res = await request(buildApp())
+            .post("/api/report")
+            .send({ reason: "harassment", description: "Bad conduct" });
+        expect(res.status).toBe(200);
+        expect(res.body.message).toContain("Report submitted");
+        expect(Report.create).toHaveBeenCalledWith(expect.objectContaining({
+            reason: "harassment",
+            description: "Bad conduct"
+        }));
+    });
+});
+

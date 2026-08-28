@@ -129,15 +129,45 @@ export const AuthProvider = ({ children }) => {
     setGender("");
   }, []);
 
+  const [genderFilter, setGenderFilter] = useState(
+    () => localStorage.getItem("gender_filter") || "Any"
+  );
+
+  const [interests, setInterests] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("user_interests") || "[]"); }
+    catch { return []; }
+  });
+
+  const saveGenderFilter = useCallback((filter) => {
+    setGenderFilter(filter);
+    localStorage.setItem("gender_filter", filter);
+  }, []);
+
+  const saveInterests = useCallback((newInterests) => {
+    setInterests(newInterests);
+    localStorage.setItem("user_interests", JSON.stringify(newInterests));
+  }, []);
+
+  // Alias: Hero uses saveChatMode, legacy code uses saveMode — expose both
+  const saveChatMode = useCallback((newMode) => {
+    setChatMode(newMode);
+    localStorage.setItem("chat_mode", newMode);
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
         user,
         isAgeVerified,
         gender,
+        genderFilter,
         chatMode,
+        interests,
         saveGender,
         saveMode,
+        saveChatMode,
+        saveGenderFilter,
+        saveInterests,
         verifyAge,
         login,
         register,

@@ -11,28 +11,28 @@ import { AuthModal } from "./components/modals/AuthModal.jsx";
 import { GenderModal } from "./components/modals/GenderModal.jsx";
 import { AgeModal } from "./components/modals/AgeModal.jsx";
 import { PricingModal } from "./components/modals/PricingModal.jsx";
+import { ReportModal } from "./components/modals/ReportModal.jsx";
+import { InterestsModal } from "./components/modals/InterestsModal.jsx";
 
 import { useWebRTC } from "./context/WebRTCContext.jsx";
 
 function AppContent() {
   const { isAgeVerified, gender } = useAuth();
-  const { stopMatching, stopLocalTracks, closePeerConnection } = useWebRTC();
+  const { stopMatching, stopLocalTracks, closePeerConnection, nextPartner } = useWebRTC();
 
-  // ─── Hash-based view routing ────────────────────────────────────────────────
-  // We use the URL hash (#chat / #home) as the source of truth for the current
-  // view. This way the browser's native Back button always works correctly on
-  // ALL platforms (Android, iOS, Desktop) because a hash change IS a real URL
-  // change that the browser tracks in its history stack.
+  // ─── Hash-based view routing ─────────────────────────────────────────────────
   const getViewFromHash = () =>
     window.location.hash === "#chat" ? "chat" : "landing";
 
   const [view, setView] = useState(getViewFromHash);
 
   // Modal states
-  const [isAuthOpen, setIsAuthOpen]     = useState(false);
-  const [isGenderOpen, setIsGenderOpen] = useState(false);
-  const [isAgeOpen, setIsAgeOpen]       = useState(false);
-  const [isPricingOpen, setIsPricingOpen] = useState(false);
+  const [isAuthOpen,      setIsAuthOpen]      = useState(false);
+  const [isGenderOpen,    setIsGenderOpen]    = useState(false);
+  const [isAgeOpen,       setIsAgeOpen]       = useState(false);
+  const [isPricingOpen,   setIsPricingOpen]   = useState(false);
+  const [isReportOpen,    setIsReportOpen]    = useState(false);
+  const [isInterestsOpen, setIsInterestsOpen] = useState(false);
 
   // Stop camera, mic, and matching when returning to landing
   const cleanupMediaAndChat = useCallback(() => {
@@ -46,29 +46,30 @@ function AppContent() {
     const onHashChange = () => {
       const next = getViewFromHash();
       setView(next);
-      // Close any open modals and release camera/mic when navigating back to home
       if (next === "landing") {
         cleanupMediaAndChat();
         setIsAuthOpen(false);
         setIsGenderOpen(false);
         setIsAgeOpen(false);
         setIsPricingOpen(false);
+        setIsReportOpen(false);
+        setIsInterestsOpen(false);
       }
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, [cleanupMediaAndChat]);
 
-  // Navigate to chat — sets hash which pushes a real browser history entry
+  // Navigate to chat
   const goToChat = () => {
-    window.location.hash = "chat";   // Browser records /#chat in history
+    window.location.hash = "chat";
     setView("chat");
   };
 
-  // Navigate to landing — clears hash (Back-safe) and releases camera/mic
+  // Navigate to landing
   const goToLanding = () => {
     cleanupMediaAndChat();
-    window.location.hash = "";       // Back to /#  (no hash)
+    window.location.hash = "";
     setView("landing");
   };
 
@@ -96,11 +97,21 @@ function AppContent() {
     goToChat();
   };
 
+  // After report submitted: auto-skip to next partner
+  const handleReportSubmitted = () => {
+    setIsReportOpen(false);
+    if (nextPartner) nextPartner();
+  };
+
+  // Block = skip immediately (client-side only for now)
+  const handleBlock = () => {
+    if (nextPartner) nextPartner();
+  };
+
   return (
-    // Add "chat-mode" class when in chat so CSS can apply full-height layout
     <div className={`app-container${view === "chat" ? " chat-mode" : ""}`}>
 
-      {/* Header Navbar */}
+      {/* Navbar */}
       <Navbar
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenPricing={() => setIsPricingOpen(true)}
@@ -108,11 +119,18 @@ function AppContent() {
         onGoHome={goToLanding}
       />
 
-      {/* Main Content Area */}
+      {/* Main Content */}
       {view === "landing" ? (
-        <Hero onStartMatching={handleStartMatching} />
+        <Hero
+          onStartChat={handleStartMatching}
+          onOpenInterests={() => setIsInterestsOpen(true)}
+        />
       ) : (
-        <ChatViewport onGoHome={goToLanding} />
+        <ChatViewport
+          onGoHome={goToLanding}
+          onReport={() => setIsReportOpen(true)}
+          onBlock={handleBlock}
+        />
       )}
 
       {/* Modals */}
@@ -128,6 +146,15 @@ function AppContent() {
         onDecline={() => setIsAgeOpen(false)}
       />
       <PricingModal isOpen={isPricingOpen} onClose={() => setIsPricingOpen(false)} />
+      <ReportModal
+        isOpen={isReportOpen}
+        onClose={() => setIsReportOpen(false)}
+        onSubmit={handleReportSubmitted}
+      />
+      <InterestsModal
+        isOpen={isInterestsOpen}
+        onClose={() => setIsInterestsOpen(false)}
+      />
     </div>
   );
 }

@@ -10,22 +10,38 @@ export const MessagesList = () => {
   }, [messages, isPartnerTyping]);
 
   return (
-    <div className="messages-container">
+    <div
+      className="messages-container"
+      role="log"
+      aria-live="polite"
+      aria-label="Chat messages"
+    >
       {messages.map((msg, index) => {
         if (msg.sender === "system") {
           return (
-            <div key={index} className="system-card">
-              {msg.text}
+            <div key={index} className="system-card" aria-live="polite">
+              <span aria-hidden="true" style={{ fontSize: "14px" }}>
+                {msg.text.startsWith("🎉") ? "🎉"
+                  : msg.text.startsWith("❌") ? "❌"
+                  : msg.text.startsWith("⏹") ? "⏹"
+                  : "•"}
+              </span>
+              <span>{msg.text.replace(/^[🎉❌⏹🔍]\s*/, "")}</span>
             </div>
           );
         }
 
         const isYou = msg.sender === "you";
         return (
-          <div key={index} className={`message-bubble ${isYou ? "you" : "stranger"}`}>
+          <div
+            key={index}
+            className={`message-bubble ${isYou ? "you" : "stranger"}`}
+            role="article"
+            aria-label={`${isYou ? "You" : "Stranger"} said`}
+          >
             <p>{msg.text}</p>
             {msg.time && (
-              <span style={{ fontSize: "10px", opacity: 0.7, marginTop: "4px", display: "block", textAlign: isYou ? "right" : "left" }}>
+              <span className={`msg-time ${isYou ? "right" : ""}`}>
                 {msg.time}
               </span>
             )}
@@ -34,8 +50,11 @@ export const MessagesList = () => {
       })}
 
       {isPartnerTyping && (
-        <div className="message-bubble stranger" style={{ fontStyle: "italic", opacity: 0.8 }}>
-          Stranger is typing...
+        <div className="typing-bubble" aria-label="Stranger is typing">
+          <span className="sr-only">Stranger is typing</span>
+          <span className="typing-dot" aria-hidden="true" />
+          <span className="typing-dot" aria-hidden="true" />
+          <span className="typing-dot" aria-hidden="true" />
         </div>
       )}
 

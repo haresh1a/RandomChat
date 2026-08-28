@@ -1,158 +1,185 @@
 import React, { useState } from "react";
+import { MessageSquare, Mic, Video, Shield, Globe, UserCheck, Zap } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { MessageSquare, Phone, Video, Shield, Users, Globe, Play, Send } from "lucide-react";
+import { HowItWorks } from "./sections/HowItWorks.jsx";
+import { ChatModes }  from "./sections/ChatModes.jsx";
+import { SafetySection } from "./sections/SafetySection.jsx";
+import { FinalCTA }   from "./sections/FinalCTA.jsx";
+import { Footer }     from "../layout/Footer.jsx";
 
-export const Hero = ({ onStartMatching }) => {
-  const { chatMode, saveMode, gender } = useAuth();
-  const [preferredGender, setPreferredGender] = useState(
-    () => localStorage.getItem("preferred_gender") || "Any"
-  );
-  const [preferredCountry, setPreferredCountry] = useState(
-    () => localStorage.getItem("preferred_country") || "Any"
-  );
+const MODES = [
+  { id: "text",  icon: <MessageSquare size={22} aria-hidden="true" />, label: "Text Chat",  desc: "Anonymous text" },
+  { id: "voice", icon: <Mic           size={22} aria-hidden="true" />, label: "Voice Chat", desc: "Voice only" },
+  { id: "video", icon: <Video         size={22} aria-hidden="true" />, label: "Video Chat",  desc: "AI face blur" },
+];
 
-  const handleModeChange = (mode) => {
-    saveMode(mode);
+const GENDER_FILTERS = [
+  { id: "Any",    label: "Anyone" },
+  { id: "Male",   label: "Males" },
+  { id: "Female", label: "Females" },
+];
+
+const TRUST_ITEMS = [
+  { icon: <Shield    size={16} aria-hidden="true" />, text: "AI face privacy blur" },
+  { icon: <UserCheck size={16} aria-hidden="true" />, text: "18+ verified platform" },
+  { icon: <Globe     size={16} aria-hidden="true" />, text: "No registration needed" },
+  { icon: <Zap       size={16} aria-hidden="true" />, text: "Instant matching" },
+];
+
+export const Hero = ({ onStartChat, onOpenInterests }) => {
+  const { chatMode, saveChatMode, genderFilter, saveGenderFilter, interests } = useAuth();
+  const [selectedMode, setSelectedMode]     = useState(chatMode || "text");
+  const [selectedGender, setSelectedGender] = useState(genderFilter || "Any");
+
+  const handleStartChat = () => {
+    saveChatMode(selectedMode);
+    saveGenderFilter(selectedGender);
+    if (onStartChat) onStartChat();
   };
 
-  const handleGenderChange = (e) => {
-    const val = e.target.value;
-    setPreferredGender(val);
-    localStorage.setItem("preferred_gender", val);
-  };
-
-  const handleCountryChange = (e) => {
-    const val = e.target.value;
-    setPreferredCountry(val);
-    localStorage.setItem("preferred_country", val);
+  const handleModeSelect = (mode) => {
+    setSelectedMode(mode);
+    saveChatMode(mode);
+    // Small scroll-to-top of hero so start button is visible
+    document.getElementById("hero-start-btn")?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   return (
-    <main style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "20px 8px", textAlign: "center" }}>
-      <div style={{ maxWidth: "820px", width: "100%" }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "6px 16px", background: "rgba(99, 102, 241, 0.15)", border: "1px solid rgba(99, 102, 241, 0.35)", borderRadius: "30px", color: "#a5b4fc", fontSize: "13px", fontWeight: "600", marginBottom: "16px" }}>
-          <Globe size={14} /> Instant 1-on-1 Text, Voice & Video
-        </span>
+    <main className="landing-page" aria-label="Random Chat landing page">
+      {/* ── Hero ── */}
+      <section className="hero-section" id="hero" aria-labelledby="hero-heading">
+        <div className="section-inner" style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
 
-        <h1 style={{ fontSize: "36px", fontWeight: "800", lineHeight: "1.2", marginBottom: "12px", background: "linear-gradient(135deg, #ffffff 40%, #c7d2fe)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-          Random Video, Voice & Text Chat with People Anywhere
-        </h1>
+          {/* Headline */}
+          <h1 id="hero-heading" className="hero-headline">
+            Meet someone <span className="highlight">new.</span>
+          </h1>
+          <p className="hero-subline">
+            Talk with people from around the world through text, voice, or video.
+            Anonymous, free, and instant.
+          </p>
 
-        <p style={{ fontSize: "15px", color: "var(--text-muted)", lineHeight: "1.6", marginBottom: "28px", maxWidth: "680px", margin: "0 auto 28px auto" }}>
-          No registration required for guests. Select chat mode, toggle AI privacy face blur, and connect instantly with strangers globally.
-        </p>
-
-        {/* Mode Selector Cards — uses .mode-grid CSS class with 360px breakpoint */}
-        <div className="mode-grid">
-          <button
-            className={`btn ${chatMode === "text" ? "btn-primary" : "btn-secondary"}`}
-            style={{ flexDirection: "column", padding: "16px 10px", borderRadius: "18px", gap: "6px" }}
-            onClick={() => handleModeChange("text")}
+          {/* Mode selector */}
+          <div
+            className="mode-grid"
+            role="group"
+            aria-label="Choose a chat mode"
+            style={{ marginBottom: "28px" }}
           >
-            <MessageSquare size={22} />
-            <span style={{ fontSize: "13px" }}>Text Chat</span>
-          </button>
+            {MODES.map(({ id, icon, label, desc }) => (
+              <button
+                key={id}
+                type="button"
+                className={`mode-card ${selectedMode === id ? "active" : ""}`}
+                onClick={() => setSelectedMode(id)}
+                aria-pressed={selectedMode === id}
+                aria-label={`${label} mode: ${desc}`}
+              >
+                <span className="mode-card-icon">{icon}</span>
+                <span>{label}</span>
+                <span style={{ fontSize: "11px", opacity: 0.7 }}>{desc}</span>
+              </button>
+            ))}
+          </div>
 
-          <button
-            className={`btn ${chatMode === "voice" ? "btn-primary" : "btn-secondary"}`}
-            style={{ flexDirection: "column", padding: "16px 10px", borderRadius: "18px", gap: "6px" }}
-            onClick={() => handleModeChange("voice")}
+          {/* Gender filter & Interests */}
+          <div
+            role="group"
+            aria-label="Match preferences"
+            style={{
+              display: "flex",
+              gap: "10px",
+              marginBottom: "32px",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              alignItems: "center"
+            }}
           >
-            <Phone size={22} />
-            <span style={{ fontSize: "13px" }}>Voice Call</span>
-          </button>
+            <span style={{ fontSize: "13px", color: "var(--text-muted)", alignSelf: "center", marginRight: "2px" }}>
+              Match with:
+            </span>
+            {GENDER_FILTERS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                className={`btn ${selectedGender === id ? "btn-primary" : "btn-secondary"} btn-sm`}
+                onClick={() => setSelectedGender(id)}
+                aria-pressed={selectedGender === id}
+                aria-label={`Match with ${label}`}
+              >
+                {label}
+              </button>
+            ))}
 
-          <button
-            className={`btn ${chatMode === "video" ? "btn-primary" : "btn-secondary"}`}
-            style={{ flexDirection: "column", padding: "16px 10px", borderRadius: "18px", gap: "6px" }}
-            onClick={() => handleModeChange("video")}
-          >
-            <Video size={22} />
-            <span style={{ fontSize: "13px" }}>Video Call</span>
-          </button>
-        </div>
+            {onOpenInterests && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={onOpenInterests}
+                aria-label="Customize topics and interests"
+                style={{ borderColor: interests && interests.length > 0 ? "var(--primary)" : undefined }}
+              >
+                <span>🏷️ Interests</span>
+                {interests && interests.length > 0 && (
+                  <span style={{
+                    background: "var(--primary)",
+                    color: "#fff",
+                    borderRadius: "10px",
+                    padding: "1px 6px",
+                    fontSize: "11px",
+                    fontWeight: "700"
+                  }}>
+                    {interests.length}
+                  </span>
+                )}
+              </button>
+            )}
+          </div>
 
-        {/* Filter Controls Bar — constrained pills that wrap gracefully */}
-        <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginBottom: "24px", flexWrap: "wrap", width: "100%" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(15, 23, 42, 0.6)", padding: "8px 14px", borderRadius: "14px", border: "1px solid var(--bg-card-border)", flex: "1", minWidth: "140px", maxWidth: "220px" }}>
-            <span style={{ fontSize: "13px", color: "var(--text-muted)", whiteSpace: "nowrap" }}>I prefer:</span>
-            <select
-              value={preferredGender}
-              onChange={handleGenderChange}
-              style={{ background: "transparent", border: "none", color: "#fff", fontSize: "13px", fontWeight: "600", outline: "none", cursor: "pointer", flex: 1, minWidth: 0 }}
+          {/* Primary CTA */}
+          <div className="hero-actions">
+            <button
+              id="hero-start-btn"
+              className="btn btn-primary btn-lg"
+              onClick={handleStartChat}
+              aria-label={`Start ${selectedMode} chat now`}
+              style={{ minWidth: "220px", fontSize: "16px", padding: "16px 36px" }}
             >
-              <option value="Any" style={{ background: "#0f172a" }}>Any Gender</option>
-              <option value="Male" style={{ background: "#0f172a" }}>Male</option>
-              <option value="Female" style={{ background: "#0f172a" }}>Female</option>
-            </select>
+              <Zap size={18} aria-hidden="true" />
+              Start Random Chat
+            </button>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(15, 23, 42, 0.6)", padding: "8px 14px", borderRadius: "14px", border: "1px solid var(--bg-card-border)", flex: "1", minWidth: "140px", maxWidth: "220px" }}>
-            <span style={{ fontSize: "13px", color: "var(--text-muted)", whiteSpace: "nowrap" }}>Region:</span>
-            <select
-              value={preferredCountry}
-              onChange={handleCountryChange}
-              style={{ background: "transparent", border: "none", color: "#fff", fontSize: "13px", fontWeight: "600", outline: "none", cursor: "pointer", flex: 1, minWidth: 0 }}
-            >
-              <option value="Any" style={{ background: "#0f172a" }}>Global / Any</option>
-              <option value="US" style={{ background: "#0f172a" }}>United States 🇺🇸</option>
-              <option value="UK" style={{ background: "#0f172a" }}>United Kingdom 🇬🇧</option>
-              <option value="IN" style={{ background: "#0f172a" }}>India 🇮🇳</option>
-              <option value="EU" style={{ background: "#0f172a" }}>Europe 🇪🇺</option>
-            </select>
-          </div>
+          <p style={{ fontSize: "12px", color: "var(--text-dim)", marginTop: "-12px" }}>
+            18+ only · 100% anonymous · No account required
+          </p>
         </div>
+      </section>
 
-        {/* Start Button */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", marginBottom: "36px" }}>
-          <button
-            className="btn btn-primary"
-            style={{ padding: "14px 36px", fontSize: "16px", borderRadius: "20px" }}
-            onClick={onStartMatching}
-          >
-            <Play size={18} fill="currentColor" />
-            <span>Start Random Matching</span>
-          </button>
-
-          <a
-            href="http://t.me/RandomChatXOBot"
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn-telegram"
-            style={{ borderRadius: "16px", padding: "10px 20px" }}
-          >
-            <Send size={16} />
-            <span>Open Telegram Bot</span>
-          </a>
-        </div>
-
-        {/* Features Cards Grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "14px", textAlign: "left" }}>
-          <div style={{ background: "var(--bg-card)", backdropFilter: "blur(16px)", border: "1px solid var(--bg-card-border)", borderRadius: "20px", padding: "20px" }}>
-            <Video size={24} className="highlight" style={{ marginBottom: "12px" }} />
-            <h3 style={{ fontSize: "16px", fontWeight: "700", marginBottom: "6px" }}>Voice & Video Calls</h3>
-            <p style={{ fontSize: "13px", color: "var(--text-muted)", lineHeight: "1.5" }}>
-              High quality HD video and crisp voice calls directly in your browser.
-            </p>
+      {/* ── Trust Strip ── */}
+      <div className="trust-strip" role="list" aria-label="Platform features">
+        {TRUST_ITEMS.map(({ icon, text }) => (
+          <div key={text} className="trust-item" role="listitem">
+            <span className="trust-icon">{icon}</span>
+            <span>{text}</span>
           </div>
-
-          <div style={{ background: "var(--bg-card)", backdropFilter: "blur(16px)", border: "1px solid var(--bg-card-border)", borderRadius: "20px", padding: "20px" }}>
-            <Shield size={24} className="highlight" style={{ marginBottom: "12px" }} />
-            <h3 style={{ fontSize: "16px", fontWeight: "700", marginBottom: "6px" }}>AI Face Blur Privacy</h3>
-            <p style={{ fontSize: "13px", color: "var(--text-muted)", lineHeight: "1.5" }}>
-              Silent AI detector automatically blurs your face until you choose to unblur.
-            </p>
-          </div>
-
-          <div style={{ background: "var(--bg-card)", backdropFilter: "blur(16px)", border: "1px solid var(--bg-card-border)", borderRadius: "20px", padding: "20px" }}>
-            <Users size={24} className="highlight" style={{ marginBottom: "12px" }} />
-            <h3 style={{ fontSize: "16px", fontWeight: "700", marginBottom: "6px" }}>Make Friends & Chat</h3>
-            <p style={{ fontSize: "13px", color: "var(--text-muted)", lineHeight: "1.5" }}>
-              Add strangers as friends to chat, call, or video call anytime.
-            </p>
-          </div>
-        </div>
+        ))}
       </div>
+
+      {/* ── How It Works ── */}
+      <HowItWorks />
+
+      {/* ── Chat Modes ── */}
+      <ChatModes onModeSelect={handleModeSelect} />
+
+      {/* ── Safety ── */}
+      <SafetySection />
+
+      {/* ── Final CTA ── */}
+      <FinalCTA onStartChat={handleStartChat} />
+
+      {/* ── Footer ── */}
+      <Footer />
     </main>
   );
 };
