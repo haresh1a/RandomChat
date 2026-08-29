@@ -155,6 +155,15 @@ app.use(helmet({
             mediaSrc:        ["'self'", "blob:"],
             workerSrc:       ["'self'", "blob:", "https://cdn.jsdelivr.net"],
             childSrc:        ["'self'", "blob:", "https://cdn.jsdelivr.net"],
+            frameSrc:        [
+                "'self'",
+                "https://googleads.g.doubleclick.net",
+                "https://*.doubleclick.net",
+                "https://pagead2.googlesyndication.com",
+                "https://*.googlesyndication.com",
+                "https://www.google.com",
+                "https://*.google.com"
+            ],
             frameAncestors:  ["'none'"],
             upgradeInsecureRequests: []
         }
