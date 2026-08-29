@@ -1224,6 +1224,7 @@ body::before {
 
 .message-bubble.you {
     align-self: flex-end;
+    margin-left: auto;
     background: var(--you-msg);
     color: #ffffff;
     border-bottom-right-radius: 4px;
@@ -1232,6 +1233,7 @@ body::before {
 
 .message-bubble.stranger {
     align-self: flex-start;
+    margin-right: auto;
     background: var(--stranger-msg);
     border: 1px solid var(--stranger-border);
     color: var(--text-main);
@@ -1239,8 +1241,22 @@ body::before {
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 }
 
+.msg-sender-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--neon-cyan);
+    margin-bottom: 3px;
+    letter-spacing: 0.02em;
+    display: block;
+}
+
+.msg-text {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
 .msg-time { font-size: 10px; opacity: 0.65; margin-top: 4px; display: block; }
-.msg-time.right { text-align: right; }
+.msg-time.right { text-align: right; color: rgba(255, 255, 255, 0.85); }
 
 .system-card {
     align-self: center;

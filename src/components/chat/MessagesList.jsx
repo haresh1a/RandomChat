@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { useWebRTC } from "../../context/WebRTCContext.jsx";
-import { Sparkles, MessageSquare } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { soundFX } from "../../utils/soundEffects.js";
 
 const ICEBREAKERS = [
@@ -23,10 +23,15 @@ export const MessagesList = () => {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
 
-    // Sound effect on new incoming message
+    // Sound effect on new incoming message from partner
     if (messages.length > prevMsgCountRef.current) {
       const lastMsg = messages[messages.length - 1];
-      if (lastMsg && lastMsg.sender === "stranger") {
+      if (
+        lastMsg &&
+        typeof lastMsg.sender === "string" &&
+        lastMsg.sender.toLowerCase() !== "you" &&
+        lastMsg.sender !== "system"
+      ) {
         soundFX.playMessageReceived();
       }
     }
@@ -64,15 +69,18 @@ export const MessagesList = () => {
           );
         }
 
-        const isYou = msg.sender === "you";
+        const isYou = typeof msg.sender === "string" && msg.sender.toLowerCase() === "you";
         return (
           <div
             key={index}
             className={`message-bubble ${isYou ? "you" : "stranger"}`}
             role="article"
-            aria-label={`${isYou ? "You" : "Stranger"} said`}
+            aria-label={`${isYou ? "You" : (msg.sender || "Stranger")} said`}
           >
-            <p>{msg.text}</p>
+            {!isYou && msg.sender && msg.sender !== "Stranger" && msg.sender !== "stranger" && (
+              <span className="msg-sender-name">{msg.sender}</span>
+            )}
+            <p className="msg-text">{msg.text}</p>
             {msg.time && (
               <span className={`msg-time ${isYou ? "right" : ""}`}>
                 {msg.time}
