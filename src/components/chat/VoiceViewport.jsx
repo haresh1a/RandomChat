@@ -1,6 +1,6 @@
 import React from "react";
 import { useWebRTC } from "../../context/WebRTCContext.jsx";
-import { Mic, MicOff, Volume2, VolumeX, PhoneOff, Flag, SkipForward } from "lucide-react";
+import { Mic, MicOff, Volume2, VolumeX, PhoneOff, Flag, SkipForward, Radio } from "lucide-react";
 
 export const VoiceViewport = ({ onReport, onNext }) => {
   const {
@@ -30,32 +30,46 @@ export const VoiceViewport = ({ onReport, onNext }) => {
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <audio ref={remoteAudioRef} autoPlay playsInline style={{ display: "none" }} aria-hidden="true" />
 
-      {/* Animated avatar ring */}
+      {/* Animated Avatar Ring with Sound Waves */}
       <div
         className={`voice-avatar-ring${hasAudio && isConnected ? " voice-active" : ""}`}
         aria-hidden="true"
       >
         <div className="voice-avatar">
-          {hasAudio
-            ? <Volume2 size={36} color="#fff" aria-hidden="true" />
-            : <VolumeX size={36} color="#94a3b8" aria-hidden="true" />
+          {hasAudio && isConnected
+            ? <Volume2 size={42} color="#fff" aria-hidden="true" />
+            : <VolumeX size={42} color="#94a3b8" aria-hidden="true" />
           }
         </div>
       </div>
 
-      <p className="voice-status-text" aria-live="polite">
-        {isConnected
-          ? `Live Voice Call · ${partnerLabel}`
-          : isWaiting
-          ? "Finding a voice partner…"
-          : "Voice Call Ready"}
-      </p>
-
-      {isConnected && (
-        <p className="voice-hint-text" aria-live="polite">
-          {hasAudio ? "Audio connected" : "Waiting for partner audio…"}
-        </p>
+      {/* Dynamic Audio Waveform Equalizer when live */}
+      {isConnected && hasAudio && (
+        <div className="waveform-equalizer" aria-hidden="true">
+          <div className="waveform-bar" />
+          <div className="waveform-bar" />
+          <div className="waveform-bar" />
+          <div className="waveform-bar" />
+          <div className="waveform-bar" />
+          <div className="waveform-bar" />
+        </div>
       )}
+
+      <div>
+        <p className="voice-status-text" aria-live="polite">
+          {isConnected
+            ? `Live Voice Call · ${partnerLabel}`
+            : isWaiting
+            ? "Looking for a voice partner…"
+            : "Voice Call Ready"}
+        </p>
+
+        <p className="voice-hint-text" aria-live="polite" style={{ marginTop: "4px" }}>
+          {isConnected
+            ? hasAudio ? "Encrypted P2P Audio Connected" : "Connecting audio stream…"
+            : "Your camera and face remain completely private"}
+        </p>
+      </div>
 
       {/* Controls */}
       <div className="voice-controls" role="toolbar" aria-label="Voice call controls">
@@ -78,7 +92,7 @@ export const VoiceViewport = ({ onReport, onNext }) => {
             onClick={onNext || nextPartner}
             title="Skip to next partner (Esc)"
             aria-label="Skip to next voice partner"
-            style={{ background: "rgba(245,158,11,0.18)", borderColor: "rgba(245,158,11,0.35)", color: "var(--warning)" }}
+            style={{ background: "rgba(245,158,11,0.2)", borderColor: "rgba(245,158,11,0.45)", color: "var(--warning)" }}
           >
             <SkipForward size={17} aria-hidden="true" />
           </button>
@@ -100,7 +114,6 @@ export const VoiceViewport = ({ onReport, onNext }) => {
           onClick={stopMatching}
           title="End call"
           aria-label="End this voice call"
-          style={{ background: "rgba(239,68,68,0.2)", borderColor: "rgba(239,68,68,0.4)", color: "#f87171" }}
         >
           <PhoneOff size={17} aria-hidden="true" />
         </button>

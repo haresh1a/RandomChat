@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useWebRTC } from "../../context/WebRTCContext.jsx";
-import { Mic, MicOff, Video as VideoIcon, VideoOff, Droplet, User, PhoneOff, Flag, SkipForward } from "lucide-react";
+import { Mic, MicOff, Video as VideoIcon, VideoOff, Droplet, User, PhoneOff, Flag, SkipForward, Sparkles } from "lucide-react";
 
 export const VideoViewport = ({ onReport, onNext }) => {
   const {
@@ -37,7 +37,7 @@ export const VideoViewport = ({ onReport, onNext }) => {
 
   return (
     <div className="video-container" role="region" aria-label="Video chat area">
-      {/* Remote video */}
+      {/* Remote Video */}
       <div className="remote-video-wrapper">
         {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
         <video
@@ -47,47 +47,61 @@ export const VideoViewport = ({ onReport, onNext }) => {
           aria-label="Partner's video"
         />
 
-        {/* Partner overlay when connected */}
+        {/* Partner Overlay When Connected */}
         {isConnected && strangerInfo && (
           <div
             style={{
               position: "absolute",
-              top: 12,
-              left: 12,
-              background: "rgba(8,10,18,0.75)",
-              backdropFilter: "blur(8px)",
+              top: 14,
+              left: 14,
+              background: "rgba(8, 12, 22, 0.82)",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
               borderRadius: "20px",
-              padding: "5px 12px",
+              padding: "6px 14px",
               fontSize: "12px",
-              fontWeight: "600",
+              fontWeight: "700",
               display: "flex",
               alignItems: "center",
-              gap: "6px",
+              gap: "8px",
               color: "var(--text-main)",
-              border: "1px solid rgba(255,255,255,0.12)"
+              border: "1px solid rgba(255,255,255,0.15)",
+              boxShadow: "0 4px 16px rgba(0,0,0,0.5)"
             }}
           >
-            <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "var(--success)", display: "inline-block" }} />
+            <span className="pulse-dot" style={{ width: "7px", height: "7px" }} />
             {strangerInfo.partnerName || "Stranger"}
             {strangerInfo.partnerGender === "Male" ? " ♂" : strangerInfo.partnerGender === "Female" ? " ♀" : ""}
           </div>
         )}
 
-        {/* Placeholder when not connected */}
+        {/* Placeholder When Not Connected */}
         {!isConnected && (
           <div className="video-placeholder">
-            <User size={52} style={{ opacity: 0.2 }} aria-hidden="true" />
+            <div style={{
+              width: "80px",
+              height: "80px",
+              borderRadius: "50%",
+              background: "rgba(255,255,255,0.04)",
+              border: "1px solid var(--bg-card-border)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center"
+            }}>
+              <User size={44} style={{ opacity: 0.3 }} aria-hidden="true" />
+            </div>
+
             {mediaError ? (
               <div className="media-error-card" role="alert">
                 <h3>
                   {mediaError.toLowerCase().includes("camera")
-                    ? "Camera Access Blocked"
-                    : "Microphone Access Blocked"}
+                    ? "Camera Access Required"
+                    : "Microphone Access Required"}
                 </h3>
                 <p>
                   {mediaError.toLowerCase().includes("camera")
-                    ? "Your browser has blocked camera access. Click the camera icon in your address bar and allow access, then try again."
-                    : "Your browser has blocked microphone access. Click the microphone icon in your address bar and allow access."}
+                    ? "Your browser blocked camera access. Please click the camera icon in your address bar to allow permissions and retry."
+                    : "Your browser blocked microphone access. Please allow permissions in your browser settings."}
                 </p>
                 <div className="media-error-actions">
                   <button
@@ -99,23 +113,28 @@ export const VideoViewport = ({ onReport, onNext }) => {
                   </button>
                   <button
                     className="btn btn-secondary btn-sm"
-                    onClick={() => window.location.hash = ""}
+                    onClick={() => { window.location.hash = ""; }}
                     aria-label="Switch to text chat mode"
                   >
-                    Use Text Chat
+                    Use Text Mode
                   </button>
                 </div>
               </div>
             ) : (
-              <p aria-live="polite">
-                {isWaiting ? "Finding your partner…" : "Waiting for partner video…"}
-              </p>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px" }}>
+                <p style={{ fontSize: "15px", fontWeight: "600", color: "var(--text-main)" }} aria-live="polite">
+                  {isWaiting ? "Looking for a video partner…" : "Waiting for partner video feed…"}
+                </p>
+                <p style={{ fontSize: "12px", color: "var(--text-dim)" }}>
+                  AI face blur is enabled for your privacy
+                </p>
+              </div>
             )}
           </div>
         )}
       </div>
 
-      {/* PiP local preview */}
+      {/* Picture-in-Picture Self Camera Preview */}
       <div className="local-video-wrapper" aria-label="Your camera preview" role="img">
         {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
         <canvas ref={localCanvasRef} aria-hidden="true" />
@@ -123,14 +142,14 @@ export const VideoViewport = ({ onReport, onNext }) => {
         <video ref={localVideoRef} autoPlay playsInline muted className="hidden" aria-hidden="true" />
         <span
           className="blur-status-badge"
-          title={isBlurActive ? "AI face blur is active" : "Face blur is off"}
+          title={isBlurActive ? "AI face blur is active on your camera" : "Face blur is disabled"}
           aria-live="polite"
         >
           {isBlurActive ? "AI Blur" : "Clear"}
         </span>
       </div>
 
-      {/* Floating toolbar */}
+      {/* Floating Cinematic Video Toolbar */}
       <div className="video-toolbar" role="toolbar" aria-label="Video call controls">
         <button
           className={`btn-tool ${isMicOn ? "active" : ""}`}
@@ -158,10 +177,9 @@ export const VideoViewport = ({ onReport, onNext }) => {
           title={isBlurActive ? "Disable AI face blur" : "Enable AI face blur"}
           aria-label={isBlurActive ? "Disable AI face blur" : "Enable AI face blur"}
           aria-pressed={isBlurActive}
-          style={{ background: isBlurActive ? "#059669" : "rgba(255,255,255,0.1)" }}
         >
           <Droplet size={15} aria-hidden="true" />
-          <span aria-hidden="true">{isBlurActive ? "Unblur" : "Blur"}</span>
+          <span aria-hidden="true">{isBlurActive ? "Unblur" : "Blur Face"}</span>
         </button>
 
         {isConnected && (
@@ -170,7 +188,7 @@ export const VideoViewport = ({ onReport, onNext }) => {
             onClick={onNext || nextPartner}
             title="Skip to next partner (Esc)"
             aria-label="Skip to next partner"
-            style={{ background: "rgba(245,158,11,0.18)", borderColor: "rgba(245,158,11,0.35)", color: "var(--warning)" }}
+            style={{ background: "rgba(245,158,11,0.2)", borderColor: "rgba(245,158,11,0.45)", color: "var(--warning)" }}
           >
             <SkipForward size={16} aria-hidden="true" />
           </button>
@@ -192,7 +210,6 @@ export const VideoViewport = ({ onReport, onNext }) => {
           onClick={stopMatching}
           title="End call"
           aria-label="End this call"
-          style={{ background: "rgba(239,68,68,0.2)", borderColor: "rgba(239,68,68,0.4)", color: "#f87171" }}
         >
           <PhoneOff size={15} aria-hidden="true" />
         </button>

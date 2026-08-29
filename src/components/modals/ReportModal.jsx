@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useRef } from "react";
-import { X, AlertTriangle } from "lucide-react";
+import { X, AlertTriangle, CheckCircle2 } from "lucide-react";
 
 const REASONS = [
-  { id: "harassment",    label: "Harassment" },
-  { id: "inappropriate", label: "Inappropriate content" },
-  { id: "spam",          label: "Spam / ads" },
-  { id: "scam",          label: "Scam / fraud" },
-  { id: "hate",          label: "Hate / abuse" },
+  { id: "harassment",    label: "Harassment / Bullying" },
+  { id: "inappropriate", label: "Inappropriate Content" },
+  { id: "spam",          label: "Spam / Promotion" },
+  { id: "scam",          label: "Scam / Fraud" },
+  { id: "hate",          label: "Hate Speech" },
   { id: "impersonation", label: "Impersonation" },
-  { id: "other",         label: "Other" },
+  { id: "other",         label: "Other Issue" },
 ];
 
 export const ReportModal = ({ isOpen, onClose, onSubmit }) => {
@@ -47,8 +47,7 @@ export const ReportModal = ({ isOpen, onClose, onSubmit }) => {
         throw new Error(d.error || "Failed to submit report.");
       }
       setSubmitted(true);
-      // Auto-close after 2 seconds and trigger next partner
-      setTimeout(() => { onClose(); if (onSubmit) onSubmit(); }, 2000);
+      setTimeout(() => { onClose(); if (onSubmit) onSubmit(); }, 1800);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -67,7 +66,7 @@ export const ReportModal = ({ isOpen, onClose, onSubmit }) => {
       <div className="modal-card" style={{ maxWidth: "480px" }}>
         <button
           className="btn btn-secondary btn-sm"
-          style={{ position: "absolute", top: "16px", right: "16px" }}
+          style={{ position: "absolute", top: "18px", right: "18px", width: "32px", height: "32px", padding: 0 }}
           onClick={onClose}
           aria-label="Close report dialog"
         >
@@ -75,26 +74,49 @@ export const ReportModal = ({ isOpen, onClose, onSubmit }) => {
         </button>
 
         {submitted ? (
-          <div style={{ textAlign: "center", padding: "24px 0" }}>
-            <div style={{ fontSize: "40px", marginBottom: "12px" }}>✅</div>
-            <h2 style={{ fontSize: "20px", fontWeight: "700", marginBottom: "8px" }}>
+          <div style={{ textAlign: "center", padding: "28px 0" }}>
+            <div style={{
+              width: "60px",
+              height: "60px",
+              borderRadius: "50%",
+              background: "rgba(16, 185, 129, 0.15)",
+              border: "1px solid rgba(16, 185, 129, 0.35)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto 16px auto",
+              color: "var(--success)"
+            }}>
+              <CheckCircle2 size={34} />
+            </div>
+            <h2 style={{ fontSize: "20px", fontWeight: "800", marginBottom: "8px" }}>
               Report Submitted
             </h2>
-            <p style={{ fontSize: "14px", color: "var(--text-muted)" }}>
-              Thank you. Your report helps keep this community safe.
-              Moving to the next person…
+            <p style={{ fontSize: "14px", color: "var(--text-muted)", lineHeight: "1.6" }}>
+              Thank you. Your report has been dispatched to moderation. Skipping to next partner…
             </p>
           </div>
         ) : (
           <>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
-              <AlertTriangle size={22} style={{ color: "var(--danger)", flexShrink: 0 }} />
-              <h2 id="report-modal-title" style={{ fontSize: "20px", fontWeight: "700" }}>
-                Report This User
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
+              <div style={{
+                width: "38px",
+                height: "38px",
+                borderRadius: "10px",
+                background: "rgba(239, 68, 68, 0.15)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "var(--danger)"
+              }}>
+                <AlertTriangle size={20} />
+              </div>
+              <h2 id="report-modal-title" style={{ fontSize: "20px", fontWeight: "800" }}>
+                Report User
               </h2>
             </div>
-            <p style={{ fontSize: "13px", color: "var(--text-muted)", marginBottom: "22px" }}>
-              Select the reason that best describes the issue.
+            <p style={{ fontSize: "14px", color: "var(--text-muted)", marginBottom: "22px" }}>
+              Select the category that best describes the violation.
             </p>
 
             {error && <div className="alert alert-error" role="alert">{error}</div>}
@@ -116,12 +138,12 @@ export const ReportModal = ({ isOpen, onClose, onSubmit }) => {
               </div>
 
               <label className="form-label" htmlFor="report-desc" style={{ marginBottom: "8px", display: "block" }}>
-                Additional details <span style={{ color: "var(--text-dim)" }}>(optional)</span>
+                Additional Details <span style={{ color: "var(--text-dim)", fontWeight: "400" }}>(optional)</span>
               </label>
               <textarea
                 id="report-desc"
                 className="report-description"
-                placeholder="Briefly describe what happened…"
+                placeholder="Describe what occurred (optional)…"
                 value={description}
                 onChange={(e) => setDesc(e.target.value)}
                 maxLength={500}
@@ -130,7 +152,7 @@ export const ReportModal = ({ isOpen, onClose, onSubmit }) => {
                 {description.length}/500
               </p>
 
-              <div style={{ display: "flex", gap: "10px", marginTop: "20px" }}>
+              <div style={{ display: "flex", gap: "12px", marginTop: "22px" }}>
                 <button
                   type="button"
                   className="btn btn-secondary"

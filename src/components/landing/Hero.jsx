@@ -1,16 +1,18 @@
 import React, { useState } from "react";
-import { MessageSquare, Mic, Video, Shield, Globe, UserCheck, Zap } from "lucide-react";
+import { MessageSquare, Mic, Video, Shield, Globe, UserCheck, Zap, Sparkles, Lock, Radio } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { useSocket } from "../../context/SocketContext.jsx";
 import { HowItWorks } from "./sections/HowItWorks.jsx";
 import { ChatModes }  from "./sections/ChatModes.jsx";
 import { SafetySection } from "./sections/SafetySection.jsx";
+import { FaqAccordion } from "./sections/FaqAccordion.jsx";
 import { FinalCTA }   from "./sections/FinalCTA.jsx";
 import { Footer }     from "../layout/Footer.jsx";
 
 const MODES = [
-  { id: "text",  icon: <MessageSquare size={22} aria-hidden="true" />, label: "Text Chat",  desc: "Anonymous text" },
-  { id: "voice", icon: <Mic           size={22} aria-hidden="true" />, label: "Voice Chat", desc: "Voice only" },
-  { id: "video", icon: <Video         size={22} aria-hidden="true" />, label: "Video Chat",  desc: "AI face blur" },
+  { id: "text",  icon: <MessageSquare size={24} aria-hidden="true" />, label: "Text Chat",  desc: "Instant anonymous text", tag: "Fast" },
+  { id: "voice", icon: <Mic           size={24} aria-hidden="true" />, label: "Voice Chat", desc: "Voice-only audio call", tag: "Audio" },
+  { id: "video", icon: <Video         size={24} aria-hidden="true" />, label: "Video Chat",  desc: "1-on-1 with AI face blur", tag: "AI Blur" },
 ];
 
 const GENDER_FILTERS = [
@@ -20,14 +22,15 @@ const GENDER_FILTERS = [
 ];
 
 const TRUST_ITEMS = [
-  { icon: <Shield    size={16} aria-hidden="true" />, text: "AI face privacy blur" },
-  { icon: <UserCheck size={16} aria-hidden="true" />, text: "18+ verified platform" },
-  { icon: <Globe     size={16} aria-hidden="true" />, text: "No registration needed" },
-  { icon: <Zap       size={16} aria-hidden="true" />, text: "Instant matching" },
+  { icon: <Shield    size={18} aria-hidden="true" />, text: "AI Face Privacy Blur" },
+  { icon: <Lock      size={18} aria-hidden="true" />, text: "End-to-End Encrypted" },
+  { icon: <Globe     size={18} aria-hidden="true" />, text: "No Account Required" },
+  { icon: <Zap       size={18} aria-hidden="true" />, text: "Instant Matching" },
 ];
 
 export const Hero = ({ onStartChat, onOpenInterests }) => {
   const { chatMode, saveChatMode, genderFilter, saveGenderFilter, interests } = useAuth();
+  const { onlineCount } = useSocket();
   const [selectedMode, setSelectedMode]     = useState(chatMode || "text");
   const [selectedGender, setSelectedGender] = useState(genderFilter || "Any");
 
@@ -40,33 +43,42 @@ export const Hero = ({ onStartChat, onOpenInterests }) => {
   const handleModeSelect = (mode) => {
     setSelectedMode(mode);
     saveChatMode(mode);
-    // Small scroll-to-top of hero so start button is visible
     document.getElementById("hero-start-btn")?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   return (
     <main className="landing-page" aria-label="Random Chat landing page">
-      {/* ── Hero ── */}
+      {/* ── Hero Section ── */}
       <section className="hero-section" id="hero" aria-labelledby="hero-heading">
         <div className="section-inner" style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
 
+          {/* Live Activity Tag */}
+          <div className="hero-live-tag" aria-label="Live platform status">
+            <Radio size={14} style={{ color: "var(--neon-cyan)", animation: "pulse-anim 2s infinite" }} aria-hidden="true" />
+            <span>
+              {onlineCount > 0
+                ? `${onlineCount.toLocaleString()} online now • 100% Anonymous`
+                : "Free 1-on-1 Anonymous Chat • No Registration"}
+            </span>
+          </div>
+
           {/* Headline */}
           <h1 id="hero-heading" className="hero-headline">
-            Meet someone <span className="highlight">new.</span>
+            Meet someone <span className="highlight">new.</span><br />
+            Right here. Right now.
           </h1>
           <p className="hero-subline">
-            Talk with people from around the world through text, voice, or video.
-            Anonymous, free, and instant.
+            Connect anonymously with people across the globe through text, voice, or video.
+            100% free, private, and instant.
           </p>
 
-          {/* Mode selector */}
+          {/* Mode Selector */}
           <div
             className="mode-grid"
             role="group"
-            aria-label="Choose a chat mode"
-            style={{ marginBottom: "28px" }}
+            aria-label="Choose chat mode"
           >
-            {MODES.map(({ id, icon, label, desc }) => (
+            {MODES.map(({ id, icon, label, desc, tag }) => (
               <button
                 key={id}
                 type="button"
@@ -77,32 +89,24 @@ export const Hero = ({ onStartChat, onOpenInterests }) => {
               >
                 <span className="mode-card-icon">{icon}</span>
                 <span>{label}</span>
-                <span style={{ fontSize: "11px", opacity: 0.7 }}>{desc}</span>
+                <span style={{ fontSize: "11px", opacity: 0.75, textAlign: "center" }}>{desc}</span>
+                <span className="mode-card-tag">{tag}</span>
               </button>
             ))}
           </div>
 
-          {/* Gender filter & Interests */}
+          {/* Match Filters & Preferences */}
           <div
+            className="filter-pills-wrap"
             role="group"
-            aria-label="Match preferences"
-            style={{
-              display: "flex",
-              gap: "10px",
-              marginBottom: "32px",
-              flexWrap: "wrap",
-              justifyContent: "center",
-              alignItems: "center"
-            }}
+            aria-label="Match filter preferences"
           >
-            <span style={{ fontSize: "13px", color: "var(--text-muted)", alignSelf: "center", marginRight: "2px" }}>
-              Match with:
-            </span>
+            <span className="filter-label">Match with:</span>
             {GENDER_FILTERS.map(({ id, label }) => (
               <button
                 key={id}
                 type="button"
-                className={`btn ${selectedGender === id ? "btn-primary" : "btn-secondary"} btn-sm`}
+                className={`filter-pill ${selectedGender === id ? "active" : ""}`}
                 onClick={() => setSelectedGender(id)}
                 aria-pressed={selectedGender === id}
                 aria-label={`Match with ${label}`}
@@ -114,20 +118,27 @@ export const Hero = ({ onStartChat, onOpenInterests }) => {
             {onOpenInterests && (
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
+                className="filter-pill"
                 onClick={onOpenInterests}
                 aria-label="Customize topics and interests"
-                style={{ borderColor: interests && interests.length > 0 ? "var(--primary)" : undefined }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  borderColor: interests && interests.length > 0 ? "var(--primary-light)" : undefined,
+                  background: interests && interests.length > 0 ? "rgba(99, 102, 241, 0.18)" : undefined
+                }}
               >
-                <span>🏷️ Interests</span>
+                <Sparkles size={13} style={{ color: "var(--warning)" }} aria-hidden="true" />
+                <span>Interests</span>
                 {interests && interests.length > 0 && (
                   <span style={{
                     background: "var(--primary)",
                     color: "#fff",
                     borderRadius: "10px",
-                    padding: "1px 6px",
+                    padding: "1px 7px",
                     fontSize: "11px",
-                    fontWeight: "700"
+                    fontWeight: "800"
                   }}>
                     {interests.length}
                   </span>
@@ -136,23 +147,57 @@ export const Hero = ({ onStartChat, onOpenInterests }) => {
             )}
           </div>
 
-          {/* Primary CTA */}
+          {/* Primary Call to Action */}
           <div className="hero-actions">
             <button
               id="hero-start-btn"
-              className="btn btn-primary btn-lg"
+              className="btn btn-primary btn-primary-glow btn-lg"
               onClick={handleStartChat}
               aria-label={`Start ${selectedMode} chat now`}
-              style={{ minWidth: "220px", fontSize: "16px", padding: "16px 36px" }}
+              style={{ minWidth: "240px", fontSize: "16px", padding: "16px 40px" }}
             >
-              <Zap size={18} aria-hidden="true" />
+              <Zap size={19} aria-hidden="true" />
               Start Random Chat
             </button>
           </div>
 
-          <p style={{ fontSize: "12px", color: "var(--text-dim)", marginTop: "-12px" }}>
-            18+ only · 100% anonymous · No account required
+          <p style={{ fontSize: "13px", color: "var(--text-dim)", marginTop: "-16px" }}>
+            18+ verified platform · Zero logs · End-to-end encrypted
           </p>
+
+          {/* ── Interactive Live Preview Mockup Card ── */}
+          <div className="hero-mockup-card" aria-hidden="true">
+            <div className="mockup-header">
+              <div className="mockup-dots">
+                <div className="mockup-dot" style={{ background: "#ef4444" }} />
+                <div className="mockup-dot" style={{ background: "#f59e0b" }} />
+                <div className="mockup-dot" style={{ background: "#10b981" }} />
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--text-muted)", fontWeight: "600" }}>
+                <span className="pulse-dot" style={{ width: "6px", height: "6px" }} />
+                <span>Live Encrypted Session</span>
+              </div>
+              <div style={{ fontSize: "11px", color: "var(--neon-cyan)", fontWeight: "600", padding: "2px 8px", borderRadius: "10px", background: "rgba(6, 182, 212, 0.15)" }}>
+                AI Blur Active
+              </div>
+            </div>
+            <div className="mockup-body">
+              <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
+                <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "linear-gradient(135deg, #10b981, #06b6d4)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: "13px", fontWeight: "700", flexShrink: 0 }}>
+                  S
+                </div>
+                <div style={{ background: "var(--stranger-msg)", border: "1px solid var(--stranger-border)", borderRadius: "16px", borderTopLeftRadius: "4px", padding: "10px 14px", fontSize: "13px", color: "var(--text-main)", maxWidth: "80%" }}>
+                  Hey there! 👋 What music or podcasts have you been listening to lately?
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: "10px", alignItems: "flex-end", justifyContent: "flex-end" }}>
+                <div style={{ background: "var(--you-msg)", borderRadius: "16px", borderBottomRightRadius: "4px", padding: "10px 14px", fontSize: "13px", color: "#fff", maxWidth: "80%", boxShadow: "0 4px 14px var(--you-glow)" }}>
+                  Just discovered some awesome synthwave and jazz tracks! 🎶 How about you?
+                </div>
+              </div>
+            </div>
+          </div>
+
         </div>
       </section>
 
@@ -169,13 +214,16 @@ export const Hero = ({ onStartChat, onOpenInterests }) => {
       {/* ── How It Works ── */}
       <HowItWorks />
 
-      {/* ── Chat Modes ── */}
+      {/* ── Chat Modes Bento Grid ── */}
       <ChatModes onModeSelect={handleModeSelect} />
 
-      {/* ── Safety ── */}
+      {/* ── Safety & Privacy ── */}
       <SafetySection />
 
-      {/* ── Final CTA ── */}
+      {/* ── Interactive FAQ Accordion ── */}
+      <FaqAccordion />
+
+      {/* ── Final Conversion CTA ── */}
       <FinalCTA onStartChat={handleStartChat} />
 
       {/* ── Footer ── */}

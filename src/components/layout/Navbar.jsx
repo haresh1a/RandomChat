@@ -1,12 +1,22 @@
-import React, { useState } from "react";
-import { MessageSquare, Menu, X } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { MessageSquare, Menu, X, Volume2, VolumeX, Sparkles } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useSocket } from "../../context/SocketContext.jsx";
+import { soundFX } from "../../utils/soundEffects.js";
 
 export const Navbar = ({ onOpenAuth, onOpenPricing, view, onGoHome }) => {
   const { user, logout } = useAuth();
   const { onlineCount, isConnected } = useSocket();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isMuted, setIsMuted]   = useState(() => soundFX.isMuted());
+
+  useEffect(() => {
+    return soundFX.subscribe((muted) => setIsMuted(muted));
+  }, []);
+
+  const toggleSound = () => {
+    soundFX.toggleMute();
+  };
 
   const isChat    = view === "chat";
   const countText = onlineCount > 0
@@ -27,12 +37,12 @@ export const Navbar = ({ onOpenAuth, onOpenPricing, view, onGoHome }) => {
         onClick={handleLogoClick}
         aria-label="RandomChat — go to homepage"
       >
-        <MessageSquare
-          size={22}
-          className="brand-logo-icon"
-          aria-hidden="true"
-        />
-        Random<span className="highlight">Chat</span>
+        <div className="brand-logo-icon-wrap" aria-hidden="true">
+          <MessageSquare size={19} />
+        </div>
+        <span>
+          Random<span className="highlight">Chat</span>
+        </span>
       </a>
 
       {/* Desktop nav links — only on landing */}
@@ -41,12 +51,23 @@ export const Navbar = ({ onOpenAuth, onOpenPricing, view, onGoHome }) => {
           <a href="#how-it-works" className="nav-link">How It Works</a>
           <a href="#chat-modes"   className="nav-link">Chat Modes</a>
           <a href="#safety"       className="nav-link">Safety</a>
-          <a href="/faq"          className="nav-link">FAQ</a>
+          <a href="#faq"          className="nav-link">FAQ</a>
         </nav>
       )}
 
       {/* Right side actions */}
       <div className="header-actions">
+        {/* Sound toggle button */}
+        <button
+          type="button"
+          className={`sound-toggle-btn ${isMuted ? "muted" : ""}`}
+          onClick={toggleSound}
+          title={isMuted ? "Enable sound effects" : "Mute sound effects"}
+          aria-label={isMuted ? "Enable sound effects" : "Mute sound effects"}
+        >
+          {isMuted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
+        </button>
+
         {/* Online badge */}
         <div className="online-badge" aria-live="polite" aria-label={countText}>
           <span className="pulse-dot" aria-hidden="true" />
@@ -58,7 +79,7 @@ export const Navbar = ({ onOpenAuth, onOpenPricing, view, onGoHome }) => {
           <>
             <span
               className="hide-mobile"
-              style={{ fontSize: "13px", color: "var(--text-muted)", maxWidth: "100px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+              style={{ fontSize: "13px", color: "var(--text-muted)", maxWidth: "110px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
               title={user.username}
             >
               {user.username}
@@ -92,7 +113,7 @@ export const Navbar = ({ onOpenAuth, onOpenPricing, view, onGoHome }) => {
               aria-haspopup="menu"
             >
               {menuOpen
-                ? <X size={16} aria-hidden="true" />
+                ? <X size={18} aria-hidden="true" />
                 : <>
                     <span aria-hidden="true" />
                     <span aria-hidden="true" />
@@ -110,12 +131,12 @@ export const Navbar = ({ onOpenAuth, onOpenPricing, view, onGoHome }) => {
                 <a href="#how-it-works" className="nav-link" role="menuitem" onClick={() => setMenuOpen(false)}>How It Works</a>
                 <a href="#chat-modes"   className="nav-link" role="menuitem" onClick={() => setMenuOpen(false)}>Chat Modes</a>
                 <a href="#safety"       className="nav-link" role="menuitem" onClick={() => setMenuOpen(false)}>Safety</a>
-                <a href="/faq"          className="nav-link" role="menuitem" onClick={() => setMenuOpen(false)}>FAQ</a>
+                <a href="#faq"          className="nav-link" role="menuitem" onClick={() => setMenuOpen(false)}>FAQ</a>
                 {!user && (
                   <button
                     className="btn btn-primary btn-sm"
                     onClick={() => { setMenuOpen(false); onOpenAuth(); }}
-                    style={{ margin: "4px 8px 0" }}
+                    style={{ margin: "6px 8px 0" }}
                     role="menuitem"
                     aria-label="Sign in or create account"
                   >
@@ -134,7 +155,7 @@ export const Navbar = ({ onOpenAuth, onOpenPricing, view, onGoHome }) => {
             onClick={onGoHome}
             aria-label="Go back to home page"
           >
-            ← Home
+            ← Exit Chat
           </button>
         )}
       </div>

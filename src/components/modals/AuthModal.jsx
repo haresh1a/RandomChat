@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { X, Eye, EyeOff } from "lucide-react";
+import { X, Eye, EyeOff, Lock, Mail, User, ShieldCheck } from "lucide-react";
 
 export const AuthModal = ({ isOpen, onClose }) => {
   const { login, register, verifyOtp, resendOtp } = useAuth();
@@ -90,16 +90,16 @@ export const AuthModal = ({ isOpen, onClose }) => {
   };
 
   const title = isOtpMode
-    ? "Check Your Email"
+    ? "Verify Your Email"
     : isSignUp
-    ? "Create an Account"
+    ? "Create Account"
     : "Welcome Back";
 
   const subtitle = isOtpMode
     ? `We sent a 6-digit code to ${email}`
     : isSignUp
-    ? "Sign up to save friends and chat history."
-    : "Sign in to access your account.";
+    ? "Save friends, set custom tags, and access premium perks."
+    : "Sign in to access your registered profile.";
 
   return (
     <div
@@ -110,15 +110,30 @@ export const AuthModal = ({ isOpen, onClose }) => {
       aria-describedby="auth-modal-desc"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="modal-card">
+      <div className="modal-card" style={{ maxWidth: "460px" }}>
         <button
           className="btn btn-secondary btn-sm"
-          style={{ position: "absolute", top: "16px", right: "16px" }}
+          style={{ position: "absolute", top: "18px", right: "18px", width: "32px", height: "32px", padding: 0 }}
           onClick={onClose}
           aria-label="Close sign-in dialog"
         >
           <X size={16} aria-hidden="true" />
         </button>
+
+        <div style={{
+          width: "48px",
+          height: "48px",
+          borderRadius: "12px",
+          background: "linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(6, 182, 212, 0.2))",
+          border: "1px solid rgba(99, 102, 241, 0.3)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "var(--primary-light)",
+          marginBottom: "16px"
+        }}>
+          {isOtpMode ? <Mail size={24} /> : <Lock size={24} />}
+        </div>
 
         <h2 id="auth-modal-title" style={{ fontSize: "22px", fontWeight: "800", marginBottom: "6px" }}>
           {title}
@@ -157,6 +172,7 @@ export const AuthModal = ({ isOpen, onClose }) => {
                   autoComplete="one-time-code"
                   aria-required="true"
                   aria-label="6-digit OTP verification code"
+                  style={{ textAlign: "center", letterSpacing: "4px", fontSize: "18px", fontWeight: "700" }}
                 />
               </div>
             </div>
@@ -198,7 +214,7 @@ export const AuthModal = ({ isOpen, onClose }) => {
                 </div>
                 {isSignUp && (
                   <p id="email-hint" style={{ fontSize: "11px", color: "var(--text-dim)", marginTop: "4px" }}>
-                    Only Gmail addresses are supported.
+                    Only verified Gmail addresses are supported.
                   </p>
                 )}
               </div>
@@ -238,15 +254,15 @@ export const AuthModal = ({ isOpen, onClose }) => {
 
           <button
             type="submit"
-            className="btn btn-primary"
+            className="btn btn-primary btn-primary-glow"
             disabled={loading}
-            style={{ width: "100%", padding: "12px", marginTop: "4px" }}
+            style={{ width: "100%", padding: "13px", marginTop: "6px" }}
             aria-busy={loading}
           >
             {loading
               ? "Processing…"
               : isOtpMode
-              ? "Verify Code"
+              ? "Verify & Continue"
               : isSignUp
               ? "Create Account"
               : "Sign In"}
@@ -265,14 +281,14 @@ export const AuthModal = ({ isOpen, onClose }) => {
         )}
 
         {!isOtpMode && (
-          <p style={{ fontSize: "13px", textAlign: "center", marginTop: "20px", color: "var(--text-muted)" }}>
+          <p style={{ fontSize: "13px", textAlign: "center", marginTop: "22px", color: "var(--text-muted)" }}>
             {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
             <button
               onClick={() => { setIsSignUp((v) => !v); setError(""); setSuccess(""); }}
               style={{
                 background: "none", border: "none",
                 color: "var(--primary-light)", fontWeight: "700",
-                cursor: "pointer", font: "inherit"
+                cursor: "pointer", font: "inherit", textDecoration: "underline"
               }}
               aria-label={isSignUp ? "Switch to sign-in form" : "Switch to sign-up form"}
             >

@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useWebRTC } from "../../context/WebRTCContext.jsx";
-import { Send, SkipForward, Square, Flag } from "lucide-react";
+import { Send, SkipForward, Square, Flag, Smile } from "lucide-react";
+import { soundFX } from "../../utils/soundEffects.js";
 
 const MAX_MSG_LENGTH = 1000;
+const QUICK_EMOJIS = ["👋", "😂", "❤️", "🔥", "👏", "😮", "✨"];
 
 export const ChatControls = ({ onGoHome, onReport }) => {
   const {
@@ -19,7 +21,14 @@ export const ChatControls = ({ onGoHome, onReport }) => {
     e.preventDefault();
     if (!text.trim() || chatState !== "CONNECTED") return;
     sendMessage(text);
+    soundFX.playMessageSent();
     setText("");
+  };
+
+  const handleQuickEmoji = (emoji) => {
+    if (chatState !== "CONNECTED") return;
+    sendMessage(emoji);
+    soundFX.playMessageSent();
   };
 
   const handleInputChange = (e) => {
@@ -45,8 +54,26 @@ export const ChatControls = ({ onGoHome, onReport }) => {
 
   return (
     <div className="chat-controls">
+      {/* Quick Emoji Bar when connected */}
+      {isConnected && (
+        <div className="reaction-bar" role="toolbar" aria-label="Quick reactions">
+          <Smile size={14} style={{ color: "var(--text-dim)", marginLeft: "4px" }} aria-hidden="true" />
+          {QUICK_EMOJIS.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              className="reaction-emoji-btn"
+              onClick={() => handleQuickEmoji(emoji)}
+              aria-label={`Send ${emoji} reaction`}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      )}
+
       <form onSubmit={handleSend} className="controls-form">
-        {/* Left: action button + report button */}
+        {/* Left Action Button (Cancel / Stop / Next Partner) */}
         <div className="controls-left">
           {isSearching && (
             <button
@@ -86,31 +113,18 @@ export const ChatControls = ({ onGoHome, onReport }) => {
               New Partner
             </button>
           )}
-
-          {/* Report button */}
-          {isConnected && (
-            <button
-              type="button"
-              className="btn-tool danger"
-              onClick={onReport}
-              title="Report this user"
-              aria-label="Report this user for inappropriate behavior"
-            >
-              <Flag size={15} aria-hidden="true" />
-            </button>
-          )}
         </div>
 
-        {/* Message input */}
+        {/* Message Input */}
         <div className="input-wrapper">
           <input
             type="text"
             placeholder={
               isConnected
-                ? "Type a message… (Enter to send, Esc for next)"
+                ? "Type a message… (Enter to send, Esc for next partner)"
                 : isSearching
-                ? "Looking for someone…"
-                : "Click 'New Partner' to start"
+                ? "Looking for someone new…"
+                : "Click 'New Partner' to connect"
             }
             value={text}
             onChange={handleInputChange}
@@ -120,22 +134,22 @@ export const ChatControls = ({ onGoHome, onReport }) => {
           />
         </div>
 
-        {/* Send button */}
+        {/* Send Button */}
         <button
           type="submit"
           className="btn btn-primary"
           disabled={chatState !== "CONNECTED" || !text.trim()}
           aria-label="Send message"
-          style={{ padding: "10px 16px", flexShrink: 0 }}
+          style={{ padding: "11px 18px", flexShrink: 0 }}
         >
           <Send size={17} aria-hidden="true" />
         </button>
       </form>
 
-      {/* Keyboard hint */}
+      {/* Keyboard Shortcut Hint */}
       {isConnected && (
-        <p style={{ fontSize: "11px", color: "var(--text-dim)", marginTop: "5px", textAlign: "center" }}>
-          Press <kbd style={{ background: "rgba(255,255,255,0.08)", padding: "1px 5px", borderRadius: "4px", fontSize: "10px" }}>Esc</kbd> to skip to next partner
+        <p style={{ fontSize: "11px", color: "var(--text-dim)", marginTop: "6px", textAlign: "center" }}>
+          Press <kbd style={{ background: "rgba(255,255,255,0.08)", padding: "1px 6px", borderRadius: "4px", fontSize: "10px", color: "var(--text-muted)" }}>Esc</kbd> to skip to next partner
         </p>
       )}
     </div>

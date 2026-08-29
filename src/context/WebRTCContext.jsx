@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import { useSocket } from "./SocketContext.jsx";
 import { useAuth } from "./AuthContext.jsx";
 import { useFaceBlur } from "../hooks/useFaceBlur.js";
+import { soundFX } from "../utils/soundEffects.js";
 
 const WebRTCContext = createContext(null);
 
@@ -250,6 +251,7 @@ export const WebRTCProvider = ({ children }) => {
       setStrangerInfo(data);
       const genderTag = data.partnerGender === "Male" ? " (Male ♂)" : data.partnerGender === "Female" ? " (Female ♀)" : "";
       setMessages([{ sender: "system", text: `🎉 Connected with ${data.partnerName || "Stranger"}${genderTag}!` }]);
+      soundFX.playPartnerConnected();
 
       if (data.mode === "voice" || data.mode === "video") {
         await setupWebRTCRef.current(data.isInitiator, data.mode);
@@ -260,6 +262,7 @@ export const WebRTCProvider = ({ children }) => {
       closePeerConnectionRef.current();
       setChatState("DISCONNECTED");
       setMessages((prev) => [...prev, { sender: "system", text: "❌ Stranger has disconnected." }]);
+      soundFX.playPartnerDisconnected();
     };
 
     const handleChatMessage = (msgData) => {
