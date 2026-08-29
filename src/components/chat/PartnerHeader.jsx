@@ -39,7 +39,8 @@ export const PartnerHeader = ({ onReport, onBlock }) => {
     : "Ready";
 
   const statusClass = isConnected ? "connected" : isWaiting ? "waiting" : "";
-  const partnerName = strangerInfo?.partnerName || "Stranger";
+  const isBothAuth = Boolean(strangerInfo?.partnerUserId);
+  const partnerName = isBothAuth && strangerInfo?.partnerName ? strangerInfo.partnerName : "Stranger";
   const partnerGender = strangerInfo?.partnerGender;
   const genderLabel = partnerGender === "Male" ? " ♂" : partnerGender === "Female" ? " ♀" : "";
 

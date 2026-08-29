@@ -78,7 +78,7 @@ export const VideoViewport = ({ onReport, onNext }) => {
             }}
           >
             <span className="pulse-dot" style={{ width: "7px", height: "7px" }} />
-            {strangerInfo.partnerName || "Stranger"}
+            {strangerInfo.partnerUserId && strangerInfo.partnerName ? strangerInfo.partnerName : "Stranger"}
             {strangerInfo.partnerGender === "Male" ? " ♂" : strangerInfo.partnerGender === "Female" ? " ♀" : ""}
           </div>
         )}

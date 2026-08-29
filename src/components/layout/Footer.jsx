@@ -1,5 +1,5 @@
 import React from "react";
-import { MessageSquare, ShieldCheck, Heart, Radio } from "lucide-react";
+import { MessageSquare, ShieldCheck } from "lucide-react";
 
 export const Footer = () => {
   const year = new Date().getFullYear();
@@ -39,28 +39,11 @@ export const Footer = () => {
 
         {/* Legal Column */}
         <nav className="footer-col" aria-label="Legal navigation">
-          <h5>Legal</h5>
+          <h5>Legal & Safety</h5>
           <ul>
             <li><a href="/privacy">Privacy Policy</a></li>
             <li><a href="/terms">Terms of Service</a></li>
             <li><a href="/faq">Guidelines</a></li>
-          </ul>
-        </nav>
-
-        {/* Community Column */}
-        <nav className="footer-col" aria-label="Community links">
-          <h5>Community</h5>
-          <ul>
-            <li>
-              <a
-                href="https://t.me/RandomChatXOBot"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Join our Telegram community (opens in new tab)"
-              >
-                Telegram Channel
-              </a>
-            </li>
           </ul>
         </nav>
       </div>

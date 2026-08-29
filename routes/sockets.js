@@ -212,10 +212,13 @@ export function registerSocketHandlers(io) {
             const pair = userMethods.getPair(socket.id);
             if (!pair) return;
 
-            const formatted = messageFormat(pair.username || "Stranger", msg);
+            const bothAuth = Boolean(pair.userId && pair.partnerUserId);
+            const senderName = bothAuth ? (pair.username || "Stranger") : "Stranger";
+
+            const formatted = messageFormat(senderName, msg);
             if (pair.partnerId) {
                 io.to(pair.partnerId).emit("chat-message", {
-                    sender: pair.username || "Stranger",
+                    sender: senderName,
                     text:   msg,
                     time:   formatted.time
                 });

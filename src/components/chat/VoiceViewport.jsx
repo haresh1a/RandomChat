@@ -23,9 +23,10 @@ export const VoiceViewport = ({ onReport, onNext }) => {
   const isConnected = chatState === "CONNECTED";
   const isWaiting   = chatState === "WAITING" || chatState === "SEARCHING";
 
-  const partnerLabel = strangerInfo?.partnerName
+  const isBothAuth = Boolean(strangerInfo?.partnerUserId);
+  const partnerLabel = isBothAuth && strangerInfo?.partnerName
     ? strangerInfo.partnerName
-    : strangerInfo?.partnerGender
+    : strangerInfo?.partnerGender && strangerInfo.partnerGender !== "Unspecified"
     ? `Stranger (${strangerInfo.partnerGender})`
     : "Stranger";
 

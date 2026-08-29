@@ -14,14 +14,21 @@ const ICEBREAKERS = [
 
 export const MessagesList = () => {
   const { messages, isPartnerTyping, chatState, sendMessage } = useWebRTC();
-  const bottomRef = useRef(null);
+  const containerRef = useRef(null);
   const prevMsgCountRef = useRef(messages.length);
 
   const isConnected = chatState === "CONNECTED";
 
-  // Auto-scroll on new message
+  // Smoothly scroll only within the container on new messages — never scroll the browser window
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (containerRef.current) {
+      const el = containerRef.current;
+      // Use direct scrollTop for immediate responsiveness without shifting window focus
+      el.scrollTo({
+        top: el.scrollHeight,
+        behavior: "smooth"
+      });
+    }
 
     // Sound effect on new incoming message from partner
     if (messages.length > prevMsgCountRef.current) {
@@ -36,7 +43,7 @@ export const MessagesList = () => {
       }
     }
     prevMsgCountRef.current = messages.length;
-  }, [messages, isPartnerTyping]);
+  }, [messages]);
 
   const handleSendIcebreaker = (text) => {
     if (isConnected && sendMessage) {
@@ -49,6 +56,7 @@ export const MessagesList = () => {
 
   return (
     <div
+      ref={containerRef}
       className="messages-container"
       role="log"
       aria-live="polite"
@@ -122,8 +130,6 @@ export const MessagesList = () => {
           <span className="typing-dot" aria-hidden="true" />
         </div>
       )}
-
-      <div ref={bottomRef} />
     </div>
   );
 };

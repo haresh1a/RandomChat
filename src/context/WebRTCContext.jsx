@@ -247,8 +247,10 @@ export const WebRTCProvider = ({ children }) => {
     const handleMatched = async (data) => {
       setChatState("CONNECTED");
       setStrangerInfo(data);
+      const isBothAuth = Boolean(data.partnerUserId);
+      const displayName = isBothAuth && data.partnerName ? data.partnerName : "Stranger";
       const genderTag = data.partnerGender === "Male" ? " (Male ♂)" : data.partnerGender === "Female" ? " (Female ♀)" : "";
-      setMessages([{ sender: "system", text: `🎉 Connected with ${data.partnerName || "Stranger"}${genderTag}!` }]);
+      setMessages([{ sender: "system", text: `🎉 Connected with ${displayName}${genderTag}!` }]);
       soundFX.playPartnerConnected();
 
       if (data.mode === "voice" || data.mode === "video") {
