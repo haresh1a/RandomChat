@@ -1,8 +1,10 @@
 import React from "react";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { useWebRTC } from "../../context/WebRTCContext.jsx";
-import { Mic, MicOff, Volume2, VolumeX, PhoneOff, Flag, SkipForward, Radio } from "lucide-react";
+import { Mic, MicOff, Volume2, VolumeX, PhoneOff, Flag, SkipForward } from "lucide-react";
 
 export const VoiceViewport = ({ onReport, onNext }) => {
+  const { saveChatMode } = useAuth();
   const {
     chatState,
     isMicOn,
@@ -12,6 +14,9 @@ export const VoiceViewport = ({ onReport, onNext }) => {
     strangerInfo,
     remoteAudioRef,
     remoteStream,
+    mediaError,
+    requestMedia,
+    startMatching
   } = useWebRTC();
 
   const hasAudio   = Boolean(remoteStream);
@@ -23,6 +28,11 @@ export const VoiceViewport = ({ onReport, onNext }) => {
     : strangerInfo?.partnerGender
     ? `Stranger (${strangerInfo.partnerGender})`
     : "Stranger";
+
+  const handleSwitchToText = () => {
+    saveChatMode("text");
+    startMatching("text");
+  };
 
   return (
     <div className="voice-container" role="region" aria-label="Voice call area">
@@ -70,6 +80,21 @@ export const VoiceViewport = ({ onReport, onNext }) => {
             : "Your camera and face remain completely private"}
         </p>
       </div>
+
+      {mediaError && (
+        <div className="media-error-card" role="alert" style={{ maxWidth: "340px", margin: "14px auto 0 auto" }}>
+          <h3>Microphone Access Required</h3>
+          <p>{mediaError}</p>
+          <div className="media-error-actions">
+            <button className="btn btn-primary btn-sm" onClick={() => requestMedia("voice")}>
+              Allow Mic
+            </button>
+            <button className="btn btn-secondary btn-sm" onClick={handleSwitchToText}>
+              Use Text Mode
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Controls */}
       <div className="voice-controls" role="toolbar" aria-label="Voice call controls">

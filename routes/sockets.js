@@ -56,7 +56,10 @@ async function attemptMatch(io) {
         const socket1 = io.sockets.sockets.get(user1.id);
         const socket2 = io.sockets.sockets.get(user2.id);
 
-        if (socket1 && socket2) {
+        const isSocket1Alive = socket1 && socket1.connected;
+        const isSocket2Alive = socket2 && socket2.connected;
+
+        if (isSocket1Alive && isSocket2Alive) {
             socket1.join(room);
             socket2.join(room);
 
@@ -95,11 +98,11 @@ async function attemptMatch(io) {
             }
 
         } else {
-            // One socket disconnected just before match — re-queue the surviving socket
+            // One or both sockets disconnected just before match — re-queue only surviving connected sockets
             userMethods.endSession(user1.id);
             userMethods.endSession(user2.id);
-            if (socket1) userMethods.addToQueue(user1.id, user1.username, user1.gender, user1.mode, user1.preferredGender, user1.preferredCountry, user1.userId);
-            if (socket2) userMethods.addToQueue(user2.id, user2.username, user2.gender, user2.mode, user2.preferredGender, user2.preferredCountry, user2.userId);
+            if (isSocket1Alive) userMethods.addToQueue(user1.id, user1.username, user1.gender, user1.mode, user1.preferredGender, user1.preferredCountry, user1.userId);
+            if (isSocket2Alive) userMethods.addToQueue(user2.id, user2.username, user2.gender, user2.mode, user2.preferredGender, user2.preferredCountry, user2.userId);
         }
     }
 }

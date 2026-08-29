@@ -54,7 +54,8 @@ export function addToQueue(socketId, username = "Stranger", gender = "Unspecifie
         mode: safeMode,
         preferredGender: safePreferredGender,
         preferredCountry: preferredCountry || "Any",
-        userId
+        userId,
+        queuedAt: Date.now()
     });
 }
 
@@ -74,6 +75,7 @@ export function removeFromQueue(socketId) {
  * Returns the first valid pair found, or null.
  */
 export function matchUsers() {
+    const now = Date.now();
     for (const [mode, queue] of Object.entries(waitingQueues)) {
         if (queue.length < 2) continue;
 
@@ -85,9 +87,13 @@ export function matchUsers() {
 
                 if (user1.id === user2.id) continue;
 
+                // After waiting 7+ seconds, gracefully relax filter so nobody gets stuck in queue
+                const u1Relaxed = (now - (user1.queuedAt || now)) > 7000;
+                const u2Relaxed = (now - (user2.queuedAt || now)) > 7000;
+
                 // Gender preference check (bidirectional)
-                const matchGender1 = user1.preferredGender === "Any" || user1.preferredGender === user2.gender;
-                const matchGender2 = user2.preferredGender === "Any" || user2.preferredGender === user1.gender;
+                const matchGender1 = u1Relaxed || user1.preferredGender === "Any" || user1.preferredGender === user2.gender;
+                const matchGender2 = u2Relaxed || user2.preferredGender === "Any" || user2.preferredGender === user1.gender;
 
                 if (!matchGender1 || !matchGender2) continue;
 
@@ -96,7 +102,6 @@ export function matchUsers() {
                 queue.splice(i, 1);
 
                 const room = `room_${user1.id}_${user2.id}`;
-                // Fix #7: Record the session start time for duration tracking
                 const sessionStartedAt = Date.now();
 
                 activePairs.set(user1.id, {
@@ -128,7 +133,7 @@ export function getPair(socketId) {
 }
 
 /**
- * Fix #7: Store the MatchHistory document ID so it can be updated with duration
+ * Store the MatchHistory document ID so it can be updated with duration
  * when the session ends.
  */
 export function setMatchHistoryId(socketId, id) {
@@ -138,7 +143,7 @@ export function setMatchHistoryId(socketId, id) {
 
 /**
  * End the active session for a socket.
- * Returns session metadata including durationSeconds (Fix #7) and matchHistoryId.
+ * Returns session metadata including durationSeconds and matchHistoryId.
  */
 export function endSession(socketId) {
     const pair = activePairs.get(socketId);
@@ -148,7 +153,6 @@ export function endSession(socketId) {
     activePairs.delete(socketId);
     if (pair.partnerId) activePairs.delete(pair.partnerId);
 
-    // Fix #7: Calculate how long the session lasted
     const durationSeconds = pair.sessionStartedAt
         ? Math.floor((Date.now() - pair.sessionStartedAt) / 1000)
         : 0;

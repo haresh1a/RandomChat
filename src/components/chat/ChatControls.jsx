@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { useWebRTC } from "../../context/WebRTCContext.jsx";
 import { Send, SkipForward, Square, Flag, Smile } from "lucide-react";
 import { soundFX } from "../../utils/soundEffects.js";
@@ -7,6 +8,7 @@ const MAX_MSG_LENGTH = 1000;
 const QUICK_EMOJIS = ["👋", "😂", "❤️", "🔥", "👏", "😮", "✨"];
 
 export const ChatControls = ({ onGoHome, onReport }) => {
+  const { chatMode } = useAuth();
   const {
     chatState,
     stopMatching,
@@ -41,12 +43,12 @@ export const ChatControls = ({ onGoHome, onReport }) => {
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape" && (chatState === "CONNECTED" || chatState === "DISCONNECTED")) {
-        nextPartner();
+        nextPartner(chatMode);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [chatState, nextPartner]);
+  }, [chatState, chatMode, nextPartner]);
 
   const isSearching    = chatState === "SEARCHING" || chatState === "WAITING";
   const isConnected    = chatState === "CONNECTED";
@@ -105,7 +107,7 @@ export const ChatControls = ({ onGoHome, onReport }) => {
             <button
               type="button"
               className="btn btn-action next-partner"
-              onClick={nextPartner}
+              onClick={() => nextPartner(chatMode)}
               title="Find new partner (ESC)"
               aria-label="Find new partner"
             >

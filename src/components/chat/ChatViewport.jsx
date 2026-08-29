@@ -9,15 +9,13 @@ import { PartnerHeader } from "./PartnerHeader.jsx";
 
 export const ChatViewport = ({ onGoHome, onReport, onBlock }) => {
   const { chatMode } = useAuth();
-  const { startMatching, chatState, nextPartner } = useWebRTC();
+  const { startMatching, nextPartner } = useWebRTC();
 
   useEffect(() => {
-    startMatching();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    startMatching(chatMode);
+  }, [chatMode, startMatching]);
 
   const isMediaMode = chatMode === "video" || chatMode === "voice";
-  const isWaiting   = chatState === "WAITING" || chatState === "SEARCHING";
 
   return (
     <div className="chat-area" role="main" aria-label="Chat interface">
@@ -28,13 +26,13 @@ export const ChatViewport = ({ onGoHome, onReport, onBlock }) => {
             {chatMode === "video" && (
               <VideoViewport
                 onReport={onReport}
-                onNext={nextPartner}
+                onNext={() => nextPartner(chatMode)}
               />
             )}
             {chatMode === "voice" && (
               <VoiceViewport
                 onReport={onReport}
-                onNext={nextPartner}
+                onNext={() => nextPartner(chatMode)}
               />
             )}
           </div>

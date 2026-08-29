@@ -1,8 +1,10 @@
 import React, { useEffect } from "react";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { useWebRTC } from "../../context/WebRTCContext.jsx";
 import { Mic, MicOff, Video as VideoIcon, VideoOff, Droplet, User, PhoneOff, Flag, SkipForward, Sparkles } from "lucide-react";
 
 export const VideoViewport = ({ onReport, onNext }) => {
+  const { saveChatMode } = useAuth();
   const {
     chatState,
     isMicOn,
@@ -20,6 +22,7 @@ export const VideoViewport = ({ onReport, onNext }) => {
     stopMatching,
     nextPartner,
     requestMedia,
+    startMatching
   } = useWebRTC();
 
   // Keep local video element in sync when stream changes
@@ -34,6 +37,11 @@ export const VideoViewport = ({ onReport, onNext }) => {
 
   const isConnected = chatState === "CONNECTED";
   const isWaiting   = chatState === "WAITING" || chatState === "SEARCHING";
+
+  const handleSwitchToText = () => {
+    saveChatMode("text");
+    startMatching("text");
+  };
 
   return (
     <div className="video-container" role="region" aria-label="Video chat area">
@@ -113,7 +121,7 @@ export const VideoViewport = ({ onReport, onNext }) => {
                   </button>
                   <button
                     className="btn btn-secondary btn-sm"
-                    onClick={() => { window.location.hash = ""; }}
+                    onClick={handleSwitchToText}
                     aria-label="Switch to text chat mode"
                   >
                     Use Text Mode

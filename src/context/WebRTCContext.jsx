@@ -17,7 +17,7 @@ const RTC_CONFIG = {
 
 export const WebRTCProvider = ({ children }) => {
   const { socket } = useSocket();
-  const { gender, chatMode } = useAuth();
+  const { gender, chatMode, saveChatMode } = useAuth();
 
   const [chatState, setChatState] = useState("IDLE");
   const [messages, setMessages] = useState([]);
@@ -57,10 +57,10 @@ export const WebRTCProvider = ({ children }) => {
 
   // ─── Request mic/cam (with live stream reuse) ─────────────────────────────────
   const requestMedia = useCallback(async (currentMode) => {
-    const modeToUse = currentMode || chatModeRef.current;
+    const modeToUse = currentMode || chatModeRef.current || "text";
     if (modeToUse === "text") return null;
 
-    // Fast-path: If we already have live media tracks for this mode, reuse them!
+    // Fast-path: If we already have live media tracks for this mode, reuse them
     if (localStreamRef.current) {
       const audioTracks = localStreamRef.current.getAudioTracks().filter((t) => t.readyState === "live");
       const videoTracks = localStreamRef.current.getVideoTracks().filter((t) => t.readyState === "live");
@@ -92,7 +92,7 @@ export const WebRTCProvider = ({ children }) => {
           audio: { echoCancellation: true, noiseSuppression: true, sampleRate: 44100 }
         });
       } catch {
-        // Fallback to basic constraints
+        // Fallback to minimal constraints
         stream = await navigator.mediaDevices.getUserMedia({
           video: modeToUse === "video",
           audio: true
@@ -109,8 +109,8 @@ export const WebRTCProvider = ({ children }) => {
       console.warn("[WebRTC] Media access error:", err.message);
       setMediaError(
         modeToUse === "video"
-          ? "Camera & microphone access required. Please allow and try again."
-          : "Microphone access required. Please allow and try again."
+          ? "Camera & microphone access required for video chat. Please grant permissions and retry."
+          : "Microphone access required for voice chat. Please grant permissions and retry."
       );
       return null;
     }
@@ -119,7 +119,7 @@ export const WebRTCProvider = ({ children }) => {
   // ─── Close peer connection ────────────────────────────────────────────────────
   const closePeerConnection = useCallback(() => {
     if (peerConnectionRef.current) {
-      peerConnectionRef.current.close();
+      try { peerConnectionRef.current.close(); } catch (e) {}
       peerConnectionRef.current = null;
     }
     setupPromiseRef.current = null;
@@ -157,7 +157,6 @@ export const WebRTCProvider = ({ children }) => {
 
   // ─── Setup WebRTC peer connection (Single-flight safe) ─────────────────────────
   const setupWebRTC = useCallback(async (isInitiator, currentMode) => {
-    // If a setup is already running, wait for it
     if (setupPromiseRef.current) {
       return setupPromiseRef.current;
     }
@@ -165,7 +164,7 @@ export const WebRTCProvider = ({ children }) => {
     const runSetup = async () => {
       closePeerConnection();
 
-      const modeToUse = currentMode || chatModeRef.current;
+      const modeToUse = currentMode || chatModeRef.current || "text";
       if (modeToUse !== "text") {
         await requestMedia(modeToUse);
       }
@@ -228,10 +227,9 @@ export const WebRTCProvider = ({ children }) => {
     return setupPromiseRef.current;
   }, [closePeerConnection, getCanvasStream, requestMedia, socket, attachRemoteStream]);
 
-  // Stable refs for socket callbacks
-  const setupWebRTCRef                 = useRef(setupWebRTC);
-  const closePeerConnectionRef         = useRef(closePeerConnection);
-  const flushPendingIceCandidatesRef   = useRef(flushPendingIceCandidates);
+  const setupWebRTCRef               = useRef(setupWebRTC);
+  const closePeerConnectionRef       = useRef(closePeerConnection);
+  const flushPendingIceCandidatesRef = useRef(flushPendingIceCandidates);
 
   useEffect(() => { setupWebRTCRef.current = setupWebRTC; }, [setupWebRTC]);
   useEffect(() => { closePeerConnectionRef.current = closePeerConnection; }, [closePeerConnection]);
@@ -265,24 +263,25 @@ export const WebRTCProvider = ({ children }) => {
       soundFX.playPartnerDisconnected();
     };
 
-    const handleChatMessage = (msgData) => {
-      setIsPartnerTyping(false);
-      setMessages((prev) => [
-        ...prev,
-        { sender: msgData.sender === "You" ? "you" : "stranger", text: msgData.text, time: msgData.time }
-      ]);
+    const handleChatMessage = (data) => {
+      setMessages((prev) => [...prev, data]);
+      if (data.sender !== "You") {
+        soundFX.playMessageReceived();
+      }
     };
 
     const handlePartnerTyping = () => {
       setIsPartnerTyping(true);
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-      typingTimeoutRef.current = setTimeout(() => setIsPartnerTyping(false), 2500);
+      typingTimeoutRef.current = setTimeout(() => setIsPartnerTyping(false), 3000);
     };
 
-    const handlePartnerStopTyping = () => setIsPartnerTyping(false);
+    const handlePartnerStopTyping = () => {
+      setIsPartnerTyping(false);
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    };
 
     const handleOffer = async ({ offer }) => {
-      // If a setup is in-flight, await it first
       if (setupPromiseRef.current) {
         await setupPromiseRef.current;
       }
@@ -320,7 +319,6 @@ export const WebRTCProvider = ({ children }) => {
     const handleIceCandidate = async ({ candidate }) => {
       const pc = peerConnectionRef.current;
       if (!pc || !pc.remoteDescription) {
-        // Queue candidates that arrive before remoteDescription is ready
         pendingIceCandidatesRef.current.push(candidate);
         return;
       }
@@ -364,16 +362,21 @@ export const WebRTCProvider = ({ children }) => {
     setChatState("WAITING");
     setMessages([{ sender: "system", text: "🔍 Looking for a random partner..." }]);
 
-    const targetMode    = overrideMode || chatModeRef.current || localStorage.getItem("chat_mode") || "text";
+    const targetMode    = overrideMode || chatMode || chatModeRef.current || localStorage.getItem("chat_mode") || "text";
     const targetGender  = gender || localStorage.getItem("user_gender") || "Unspecified";
-    const prefGender    = localStorage.getItem("preferred_gender") || localStorage.getItem("gender_filter") || "Any";
+    const prefGender    = localStorage.getItem("gender_filter") || localStorage.getItem("preferred_gender") || "Any";
     const prefCountry   = localStorage.getItem("preferred_country") || "Any";
+
+    // Pre-request media for voice/video so camera starts immediately in PiP
+    if (targetMode !== "text") {
+      requestMedia(targetMode);
+    }
 
     const payload = { username: "Stranger", gender: targetGender, mode: targetMode, preferredGender: prefGender, preferredCountry: prefCountry };
 
     if (socket.connected) socket.emit("find-partner", payload);
     else socket.once("connect", () => socket.emit("find-partner", payload));
-  }, [socket, gender, closePeerConnection]);
+  }, [socket, gender, chatMode, closePeerConnection, requestMedia]);
 
   const stopMatching = useCallback(() => {
     if (socket && socket.connected) {
@@ -385,7 +388,7 @@ export const WebRTCProvider = ({ children }) => {
     setMessages((prev) => [...prev, { sender: "system", text: "⏹ Chat stopped. Click 'New Partner' to search again." }]);
   }, [socket, closePeerConnection]);
 
-  const nextPartner = useCallback(() => {
+  const nextPartner = useCallback((overrideMode) => {
     if (!socket) return;
     if (!socket.connected) socket.connect();
 
@@ -393,16 +396,20 @@ export const WebRTCProvider = ({ children }) => {
     setChatState("WAITING");
     setMessages([{ sender: "system", text: "🔍 Looking for a new partner..." }]);
 
-    const targetMode   = chatModeRef.current || localStorage.getItem("chat_mode") || "text";
+    const targetMode   = overrideMode || chatMode || chatModeRef.current || localStorage.getItem("chat_mode") || "text";
     const targetGender = gender || localStorage.getItem("user_gender") || "Unspecified";
-    const prefGender   = localStorage.getItem("preferred_gender") || localStorage.getItem("gender_filter") || "Any";
+    const prefGender   = localStorage.getItem("gender_filter") || localStorage.getItem("preferred_gender") || "Any";
     const prefCountry  = localStorage.getItem("preferred_country") || "Any";
+
+    if (targetMode !== "text") {
+      requestMedia(targetMode);
+    }
 
     const payload = { username: "Stranger", gender: targetGender, mode: targetMode, preferredGender: prefGender, preferredCountry: prefCountry };
 
     if (socket.connected) socket.emit("next-partner", payload);
     else socket.once("connect", () => socket.emit("next-partner", payload));
-  }, [socket, gender, closePeerConnection]);
+  }, [socket, gender, chatMode, closePeerConnection, requestMedia]);
 
   const sendMessage = useCallback((text) => {
     if (!socket || chatState !== "CONNECTED" || !text.trim()) return;
