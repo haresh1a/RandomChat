@@ -4,6 +4,7 @@ import Express from "express";
 import http from "http";
 import dotenv from "dotenv";
 import helmet from "helmet";
+import compression from "compression";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import { Server } from "socket.io";
@@ -172,20 +173,28 @@ app.use(helmet({
     crossOriginEmbedderPolicy: false
 }));
 
+// Enable Gzip/Brotli compression for fast TTFB and lower response times
+app.use(compression());
+
 // ─── Middleware ───────────────────────────────────────────────────────────────
 
 app.use(Express.json({ limit: "50kb" }));   // Cap request body size
 app.use(cookieParser());
 app.set("trust proxy", 1);                   // Azure / Cloudflare reverse proxy
 
-// HTTPS redirect for production traffic behind a reverse proxy
+// ─── Canonical Domain & HTTPS 301 Redirect ──────────────────────────────────
+// Enforces single canonical origin (non-www https://random-chat.me)
+// Eliminates duplicate content issues between www and non-www as flagged by SEO audits.
 app.use((req, res, next) => {
-    if (
+    const rawHost = req.headers.host || "";
+    const isWww = rawHost.toLowerCase().startsWith("www.");
+    const isHttp =
         req.headers["x-forwarded-proto"] &&
-        req.headers["x-forwarded-proto"] !== "https" &&
-        process.env.NODE_ENV === "production"
-    ) {
-        return res.redirect(301, `https://${req.headers.host}${req.url}`);
+        req.headers["x-forwarded-proto"] !== "https";
+
+    if ((isWww || isHttp) && process.env.NODE_ENV === "production") {
+        const canonicalHost = isWww ? rawHost.replace(/^www\./i, "") : rawHost;
+        return res.redirect(301, `https://${canonicalHost}${req.originalUrl || req.url}`);
     }
     next();
 });
@@ -211,8 +220,20 @@ connectDB();
 
 // ─── Static Files ─────────────────────────────────────────────────────────────
 
-app.use(Express.static(path.join(__dirname, "dist")));
-app.use(Express.static(path.join(__dirname, "public")));
+const staticOptions = {
+    maxAge: isDev ? 0 : "1d",
+    setHeaders: (res, filePath) => {
+        // Immutable caching for Vite-hashed assets
+        if (filePath.includes(path.join("dist", "assets"))) {
+            res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        } else if (filePath.endsWith(".html")) {
+            res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+        }
+    }
+};
+
+app.use(Express.static(path.join(__dirname, "dist"), staticOptions));
+app.use(Express.static(path.join(__dirname, "public"), staticOptions));
 
 // ─── Health Check ─────────────────────────────────────────────────────────────
 

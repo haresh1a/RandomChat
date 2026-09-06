@@ -328,3 +328,64 @@ describe("POST /api/report", () => {
     });
 });
 
+// ─── Canonical Domain & HTTPS 301 Redirect Middleware ────────────────────────
+
+describe("Canonical Domain & HTTPS 301 Redirection", () => {
+    function buildRedirectApp() {
+        const app = Express();
+        app.use((req, res, next) => {
+            const rawHost = req.headers.host || "";
+            const isWww = rawHost.toLowerCase().startsWith("www.");
+            const isHttp =
+                req.headers["x-forwarded-proto"] &&
+                req.headers["x-forwarded-proto"] !== "https";
+
+            if ((isWww || isHttp) && process.env.NODE_ENV === "production") {
+                const canonicalHost = isWww ? rawHost.replace(/^www\./i, "") : rawHost;
+                return res.redirect(301, `https://${canonicalHost}${req.originalUrl || req.url}`);
+            }
+            next();
+        });
+        app.get("/test", (req, res) => res.send("ok"));
+        return app;
+    }
+
+    const prevNodeEnv = process.env.NODE_ENV;
+
+    it("redirects www subdomain to non-www canonical domain with 301 in production", async () => {
+        process.env.NODE_ENV = "production";
+        const res = await request(buildRedirectApp())
+            .get("/test?query=1")
+            .set("Host", "www.random-chat.me")
+            .set("x-forwarded-proto", "https");
+
+        expect(res.status).toBe(301);
+        expect(res.header.location).toBe("https://random-chat.me/test?query=1");
+        process.env.NODE_ENV = prevNodeEnv;
+    });
+
+    it("redirects http to https with 301 in production", async () => {
+        process.env.NODE_ENV = "production";
+        const res = await request(buildRedirectApp())
+            .get("/test")
+            .set("Host", "random-chat.me")
+            .set("x-forwarded-proto", "http");
+
+        expect(res.status).toBe(301);
+        expect(res.header.location).toBe("https://random-chat.me/test");
+        process.env.NODE_ENV = prevNodeEnv;
+    });
+
+    it("passes through valid https non-www request without redirect", async () => {
+        process.env.NODE_ENV = "production";
+        const res = await request(buildRedirectApp())
+            .get("/test")
+            .set("Host", "random-chat.me")
+            .set("x-forwarded-proto", "https");
+
+        expect(res.status).toBe(200);
+        expect(res.text).toBe("ok");
+        process.env.NODE_ENV = prevNodeEnv;
+    });
+});
+
