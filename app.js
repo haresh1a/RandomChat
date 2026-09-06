@@ -57,6 +57,33 @@ if (process.env.REDIS_URL) {
     }
 }
 
+// ─── Reverse Proxy & 301 Canonical Redirect ─────────────────────────────────
+app.set("trust proxy", true); // Full trust for Azure App Service, Cloudflare, etc.
+
+// Enforces single canonical origin (https://random-chat.me)
+// 301 Redirects www -> non-www and HTTP -> HTTPS on all environments (excluding local dev)
+app.use((req, res, next) => {
+    const rawHost = (req.headers["x-forwarded-host"] || req.headers.host || "").split(":")[0].toLowerCase();
+    const isLocal = rawHost === "localhost" || rawHost === "127.0.0.1" || rawHost.endsWith(".local");
+
+    if (!isLocal && rawHost) {
+        const isWww = rawHost.startsWith("www.");
+        const proto = req.headers["x-forwarded-proto"] || req.protocol;
+        const isHttp = proto === "http" || (!req.secure && !req.headers["x-forwarded-proto"] && !req.headers["x-arr-ssl"]);
+
+        if (isWww || isHttp) {
+            const canonicalHost = isWww ? rawHost.replace(/^www\./i, "") : rawHost;
+            const targetUrl = `https://${canonicalHost}${req.originalUrl || req.url || ""}`;
+            res.setHeader("Cache-Control", "public, max-age=31536000");
+            return res.redirect(301, targetUrl);
+        }
+    }
+    next();
+});
+
+// Enable Gzip/Brotli compression for fast TTFB and lower response times
+app.use(compression());
+
 // ─── Security Headers ─────────────────────────────────────────────────────────
 // Fix #5: 'unsafe-eval' is only included in development (needed by Vite HMR).
 // In production the Vite bundle uses no eval(), so it is safe to omit.
@@ -173,31 +200,10 @@ app.use(helmet({
     crossOriginEmbedderPolicy: false
 }));
 
-// Enable Gzip/Brotli compression for fast TTFB and lower response times
-app.use(compression());
-
 // ─── Middleware ───────────────────────────────────────────────────────────────
 
 app.use(Express.json({ limit: "50kb" }));   // Cap request body size
 app.use(cookieParser());
-app.set("trust proxy", 1);                   // Azure / Cloudflare reverse proxy
-
-// ─── Canonical Domain & HTTPS 301 Redirect ──────────────────────────────────
-// Enforces single canonical origin (non-www https://random-chat.me)
-// Eliminates duplicate content issues between www and non-www as flagged by SEO audits.
-app.use((req, res, next) => {
-    const rawHost = req.headers.host || "";
-    const isWww = rawHost.toLowerCase().startsWith("www.");
-    const isHttp =
-        req.headers["x-forwarded-proto"] &&
-        req.headers["x-forwarded-proto"] !== "https";
-
-    if ((isWww || isHttp) && process.env.NODE_ENV === "production") {
-        const canonicalHost = isWww ? rawHost.replace(/^www\./i, "") : rawHost;
-        return res.redirect(301, `https://${canonicalHost}${req.originalUrl || req.url}`);
-    }
-    next();
-});
 
 // ─── Rate Limiters ────────────────────────────────────────────────────────────
 

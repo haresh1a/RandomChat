@@ -334,15 +334,20 @@ describe("Canonical Domain & HTTPS 301 Redirection", () => {
     function buildRedirectApp() {
         const app = Express();
         app.use((req, res, next) => {
-            const rawHost = req.headers.host || "";
-            const isWww = rawHost.toLowerCase().startsWith("www.");
-            const isHttp =
-                req.headers["x-forwarded-proto"] &&
-                req.headers["x-forwarded-proto"] !== "https";
+            const rawHost = (req.headers["x-forwarded-host"] || req.headers.host || "").split(":")[0].toLowerCase();
+            const isLocal = rawHost === "localhost" || rawHost === "127.0.0.1" || rawHost.endsWith(".local");
 
-            if ((isWww || isHttp) && process.env.NODE_ENV === "production") {
-                const canonicalHost = isWww ? rawHost.replace(/^www\./i, "") : rawHost;
-                return res.redirect(301, `https://${canonicalHost}${req.originalUrl || req.url}`);
+            if (!isLocal && rawHost) {
+                const isWww = rawHost.startsWith("www.");
+                const proto = req.headers["x-forwarded-proto"] || req.protocol;
+                const isHttp = proto === "http" || (!req.secure && !req.headers["x-forwarded-proto"] && !req.headers["x-arr-ssl"]);
+
+                if (isWww || isHttp) {
+                    const canonicalHost = isWww ? rawHost.replace(/^www\./i, "") : rawHost;
+                    const targetUrl = `https://${canonicalHost}${req.originalUrl || req.url || ""}`;
+                    res.setHeader("Cache-Control", "public, max-age=31536000");
+                    return res.redirect(301, targetUrl);
+                }
             }
             next();
         });
@@ -350,10 +355,7 @@ describe("Canonical Domain & HTTPS 301 Redirection", () => {
         return app;
     }
 
-    const prevNodeEnv = process.env.NODE_ENV;
-
-    it("redirects www subdomain to non-www canonical domain with 301 in production", async () => {
-        process.env.NODE_ENV = "production";
+    it("redirects www subdomain to non-www canonical domain with 301", async () => {
         const res = await request(buildRedirectApp())
             .get("/test?query=1")
             .set("Host", "www.random-chat.me")
@@ -361,11 +363,9 @@ describe("Canonical Domain & HTTPS 301 Redirection", () => {
 
         expect(res.status).toBe(301);
         expect(res.header.location).toBe("https://random-chat.me/test?query=1");
-        process.env.NODE_ENV = prevNodeEnv;
     });
 
-    it("redirects http to https with 301 in production", async () => {
-        process.env.NODE_ENV = "production";
+    it("redirects http to https with 301", async () => {
         const res = await request(buildRedirectApp())
             .get("/test")
             .set("Host", "random-chat.me")
@@ -373,11 +373,9 @@ describe("Canonical Domain & HTTPS 301 Redirection", () => {
 
         expect(res.status).toBe(301);
         expect(res.header.location).toBe("https://random-chat.me/test");
-        process.env.NODE_ENV = prevNodeEnv;
     });
 
     it("passes through valid https non-www request without redirect", async () => {
-        process.env.NODE_ENV = "production";
         const res = await request(buildRedirectApp())
             .get("/test")
             .set("Host", "random-chat.me")
@@ -385,7 +383,16 @@ describe("Canonical Domain & HTTPS 301 Redirection", () => {
 
         expect(res.status).toBe(200);
         expect(res.text).toBe("ok");
-        process.env.NODE_ENV = prevNodeEnv;
+    });
+
+    it("bypasses redirects on localhost during development", async () => {
+        const res = await request(buildRedirectApp())
+            .get("/test")
+            .set("Host", "localhost:3000")
+            .set("x-forwarded-proto", "http");
+
+        expect(res.status).toBe(200);
+        expect(res.text).toBe("ok");
     });
 });
 
